@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Pipcrest FX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'pip-dark': '#0a0e17',
+                        'pip-card': '#131722',
+                        'pip-border': '#1e2330',
+                        'pip-accent': '#00d4aa',
+                        'pip-red': '#ff4757',
+                        'pip-green': '#00d4aa',
+                        'pip-gold': '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0a0e17; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        .glass { background: rgba(19, 23, 34, 0.85); backdrop-filter: blur(12px); }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .price-up { color: #00d4aa; }
+        .price-down { color: #ff4757; }
+        .menu-item.active { background: linear-gradient(90deg, rgba(0,212,170,0.15) 0%, transparent 100%); color: #00d4aa; border-left: 3px solid #00d4aa; }
+        .menu-item:hover:not(.active) { background: rgba(30, 35, 48, 0.5); }
+        .plan-card:hover, .bot-card:hover { transform: translateY(-4px); border-color: #00d4aa; }
+        .plan-card, .bot-card { transition: all 0.3s ease; }
+        .badge-hot { background: linear-gradient(135deg, #ff4757, #ff6b6b); }
+        .badge-new { background: linear-gradient(135deg, #00d4aa, #00b894); }
+        .badge-pro { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+        .glow-green { box-shadow: 0 0 30px rgba(0, 212, 170, 0.2); }
+        .glow-gold { box-shadow: 0 0 30px rgba(245, 158, 11, 0.2); }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 pointer-events-none"></div>
+
+    <div class="flex min-h-screen">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-64 bg-pip-card border-r border-pip-border flex flex-col fixed h-screen z-30">
+            <!-- Logo -->
+            <div class="p-5 border-b border-pip-border">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-chart-line text-pip-accent text-2xl"></i>
+                    <span class="text-xl font-bold">Pipcrest <span class="text-pip-accent">FX</span></span>
+                </div>
+            </div>
+
+            <!-- User Profile -->
+            <div class="p-4 border-b border-pip-border">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-pip-accent flex items-center justify-center text-pip-dark font-bold" id="sidebar-avatar">U</div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-bold truncate" id="sidebar-username">Loading...</p>
+                        <p class="text-xs text-gray-500 truncate" id="sidebar-email">user@email.com</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu -->
+            <nav class="flex-1 overflow-y-auto scrollbar-hide py-4">
+                <p class="px-5 text-xs text-gray-500 uppercase mb-2 font-semibold">Main</p>
+                <a onclick="switchSection('overview')" class="menu-item active flex items-center space-x-3 px-5 py-3 cursor-pointer transition" data-section="overview">
+                    <i class="fa-solid fa-gauge-high w-5"></i>
+                    <span class="text-sm font-medium">Overview</span>
+                </a>
+                <a href="index.html" class="menu-item flex items-center space-x-3 px-5 py-3 cursor-pointer transition">
+                    <i class="fa-solid fa-chart-line w-5"></i>
+                    <span class="text-sm font-medium">Trading</span>
+                </a>
+                <a onclick="switchSection('plans')" class="menu-item flex items-center space-x-3 px-5 py-3 cursor-pointer transition" data-section="plans">
+                    <i class="fa-solid fa-piggy-bank w-5"></i>
+                    <span class="text-sm font-medium">Investment Plans</span>
+                    <span class="ml-auto text-xs bg-pip-accent text-pip-dark px-2 py-0.5 rounded-full font-bold">HOT</span>
+                </a>
+                <a onclick="switchSection('bots')" class="menu-item flex items-center space-x-3 px-5 py-3 cursor-pointer transition" data-section="bots">
+                    <i class="fa-solid fa-robot w-5"></i>
+                    <span class="text-sm font-medium">Trading Bots</span>
+                    <span class="ml-auto text-xs bg-pip-gold text-pip-dark px-2 py-0.5 rounded-full font-bold">PRO</span>
+                </a>
+
+                <p class="px-5 text-xs text-gray-500 uppercase mb-2 mt-6 font-semibold">Finance</p>
+                <a onclick="switchSection('wallet')" class="menu-item flex items-center space-x-3 px-5 py-3 cursor-pointer transition" data-section="wallet">
+                    <i class="fa-solid fa-wallet w-5"></i>
+                    <span class="text-sm font-medium">Wallet</span>
+                </a>
+                <a onclick="switchSection('history')" class="menu-item flex items-center space-x-3 px-5 py-3 cursor-pointer transition" data-section="history">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="text-sm font-medium">Transaction History</span>
+                </a>
+
+                <p class="px-5 text-xs text-gray-500 uppercase mb-2 mt-6 font-semibold">Account</p>
+                <a onclick="switchSection('referral')" class="menu-item flex items-center space-x-3 px-5 py-3 cursor-pointer transition" data-section="referral">
+                    <i class="fa-solid fa-user-plus w-5"></i>
+                    <span class="text-sm font-medium">Referral Program</span>
+                </a>
+                <a onclick="switchSection('settings')" class="menu-item flex items-center space-x-3 px-5 py-3 cursor-pointer transition" data-section="settings">
+                    <i class="fa-solid fa-gear w-5"></i>
+                    <span class="text-sm font-medium">Settings</span>
+                </a>
+            </nav>
+
+            <!-- Logout -->
+            <div class="p-4 border-t border-pip-border">
+                <button onclick="handleLogout()" class="w-full flex items-center space-x-3 px-3 py-2 text-gray-400 hover:text-pip-red transition rounded-lg hover:bg-pip-dark">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="text-sm font-medium">Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 ml-64">
+            
+            <!-- Top Bar -->
+            <header class="glass border-b border-pip-border sticky top-0 z-20 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-xl font-bold" id="page-title">Dashboard Overview</h1>
+                        <p class="text-xs text-gray-500" id="page-subtitle">Welcome back, trader</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button class="relative text-gray-400 hover:text-white transition">
+                            <i class="fa-solid fa-bell text-lg"></i>
+                            <span class="absolute -top-1 -right-1 w-4 h-4 bg-pip-red rounded-full text-xs flex items-center justify-center text-white font-bold">3</span>
+                        </button>
+                        <div class="flex items-center space-x-2 bg-pip-dark px-4 py-2 rounded-lg border border-pip-border">
+                            <i class="fa-solid fa-wallet text-pip-accent"></i>
+                            <span id="top-balance" class="text-sm font-bold">$10,000.00</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Sections -->
+            <div class="p-6">
+                
+                <!-- ========== OVERVIEW SECTION ========== -->
+                <section id="section-overview" class="space-y-6">
+                    
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="glass border border-pip-border rounded-xl p-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <p class="text-xs text-gray-500 uppercase">Total Balance</p>
+                                <i class="fa-solid fa-wallet text-pip-accent"></i>
+                            </div>
+                            <p class="text-2xl font-bold" id="stat-balance">$10,000.00</p>
+                            <p class="text-xs price-up mt-1"><i class="fa-solid fa-arrow-up"></i> +12.5% this month</p>
+                        </div>
+                        <div class="glass border border-pip-border rounded-xl p-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <p class="text-xs text-gray-500 uppercase">Active Investments</p>
+                                <i class="fa-solid fa-piggy-bank text-pip-gold"></i>
+                            </div>
+                            <p class="text-2xl font-bold" id="stat-investments">$0.00</p>
+                            <p class="text-xs text-gray-400 mt-1">0 active plans</p>
+                        </div>
+                        <div class="glass border border-pip-border rounded-xl p-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <p class="text-xs text-gray-500 uppercase">Total Profit</p>
+                                <i class="fa-solid fa-chart-line text-pip-green"></i>
+                            </div>
+                            <p class="text-2xl font-bold price-up" id="stat-profit">$0.00</p>
+                            <p class="text-xs text-gray-400 mt-1">From 0 trades</p>
+                        </div>
+                        <div class="glass border border-pip-border rounded-xl p-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <p class="text-xs text-gray-500 uppercase">Active Bots</p>
+                                <i class="fa-solid fa-robot text-blue-500"></i>
+                            </div>
+                            <p class="text-2xl font-bold" id="stat-bots">0</p>
+                            <p class="text-xs text-gray-400 mt-1">Running 24/7</p>
+                        </div>
+                    </div>
+
+                    <!-- Chart & Quick Actions -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 glass border border-pip-border rounded-xl p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold">Portfolio Performance</h3>
+                                <div class="flex space-x-2">
+                                    <button class="text-xs px-3 py-1 bg-pip-accent text-pip-dark rounded font-bold">7D</button>
+                                    <button class="text-xs px-3 py-1 bg-pip-dark text-gray-400 rounded">30D</button>
+                                    <button class="text-xs px-3 py-1 bg-pip-dark text-gray-400 rounded">ALL</button>
+                                </div>
+                            </div>
+                            <canvas id="portfolioChart" height="100"></canvas>
+                        </div>
+
+                        <div class="glass border border-pip-border rounded-xl p-5">
+                            <h3 class="font-bold mb-4">Quick Actions</h3>
+                            <div class="space-y-3">
+                                <button onclick="switchSection('plans')" class="w-full flex items-center space-x-3 p-3 bg-pip-dark hover:bg-pip-border rounded-lg transition">
+                                    <div class="w-10 h-10 rounded-lg bg-pip-gold bg-opacity-20 flex items-center justify-center">
+                                        <i class="fa-solid fa-piggy-bank text-pip-gold"></i>
+                                    </div>
+                                    <div class="text-left flex-1">
+                                        <p class="text-sm font-bold">Invest Now</p>
+                                        <p class="text-xs text-gray-500">Earn up to 30% APY</p>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-right text-gray-500"></i>
+                                </button>
+                                <button onclick="switchSection('bots')" class="w-full flex items-center space-x-3 p-3 bg-pip-dark hover:bg-pip-border rounded-lg transition">
+                                    <div class="w-10 h-10 rounded-lg bg-blue-500 bg-opacity-20 flex items-center justify-center">
+                                        <i class="fa-solid fa-robot text-blue-500"></i>
+                                    </div>
+                                    <div class="text-left flex-1">
+                                        <p class="text-sm font-bold">Start a Bot</p>
+                                        <p class="text-xs text-gray-500">Automate your trades</p>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-right text-gray-500"></i>
+                                </button>
+                                <button onclick="window.location.href='index.html'" class="w-full flex items-center space-x-3 p-3 bg-pip-dark hover:bg-pip-border rounded-lg transition">
+                                    <div class="w-10 h-10 rounded-lg bg-pip-accent bg-opacity-20 flex items-center justify-center">
+                                        <i class="fa-solid fa-chart-line text-pip-accent"></i>
+                                    </div>
+                                    <div class="text-left flex-1">
+                                        <p class="text-sm font-bold">Trade Manually</p>
+                                        <p class="text-xs text-gray-500">Open the trading terminal</p>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-right text-gray-500"></i>
+                                </button>
+                                <button onclick="switchSection('wallet')" class="w-full flex items-center space-x-3 p-3 bg-pip-dark hover:bg-pip-border rounded-lg transition">
+                                    <div class="w-10 h-10 rounded-lg bg-purple-500 bg-opacity-20 flex items-center justify-center">
+                                        <i class="fa-solid fa-money-bill-transfer text-purple-500"></i>
+                                    </div>
+                                    <div class="text-left flex-1">
+                                        <p class="text-sm font-bold">Deposit / Withdraw</p>
+                                        <p class="text-xs text-gray-500">Manage your funds</p>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-right text-gray-500"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="glass border border-pip-border rounded-xl p-5">
+                        <h3 class="font-bold mb-4">Recent Activity</h3>
+                        <div id="recent-activity" class="space-y-2">
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fa-solid fa-inbox text-3xl mb-2"></i>
+                                <p class="text-sm">No recent activity</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========== INVESTMENT PLANS SECTION ========== -->
+                <section id="section-plans" class="hidden space-y-6">
+                    
+                    <!-- Header -->
+                    <div class="glass border border-pip-border rounded-xl p-6 glow-gold">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-2xl font-bold mb-2">Investment Plans</h2>
+                                <p class="text-gray-400">Earn passive income with our curated investment plans. Fixed returns, zero hassle.</p>
+                            </div>
+                            <div class="hidden md:block">
+                                <div class="text-right">
+                                    <p class="text-xs text-gray-500">Total Invested</p>
+                                    <p class="text-2xl font-bold text-pip-gold" id="invested-total">$0.00</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Plans Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        
+                        <!-- Starter Plan -->
+                        <div class="plan-card glass border border-pip-border rounded-xl p-6 cursor-pointer" onclick="openInvestModal('Starter', 5, 30, 100, 5000)">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-lg bg-blue-500 bg-opacity-20 flex items-center justify-center">
+                                    <i class="fa-solid fa-seedling text-blue-500 text-xl"></i>
+                                </div>
+                                <span class="badge-new text-xs text-white px-2 py-1 rounded-full font-bold">NEW</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-1">Starter Plan</h3>
+                            <p class="text-gray-400 text-sm mb-4">Perfect for beginners</p>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Daily Return</span>
+                                    <span class="font-bold text-pip-accent">0.5%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Duration</span>
+                                    <span class="font-bold">30 Days</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Total APY</span>
+                                    <span class="font-bold text-pip-gold">~182%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Min / Max</span>
+                                    <span class="font-bold">$100 - $5,000</span>
+                                </div>
+                            </div>
+                            <button class="w-full bg-blue-500 hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition">
+                                Invest Now
+                            </button>
+                        </div>
+
+                        <!-- Gold Plan -->
+                        <div class="plan-card glass border-2 border-pip-gold rounded-xl p-6 cursor-pointer glow-gold relative" onclick="openInvestModal('Gold', 1, 60, 1000, 50000)">
+                            <div class="absolute -top-3 left-1/2 -translate-x-1/2 badge-hot text-xs text-white px-3 py-1 rounded-full font-bold">⭐ MOST POPULAR</div>
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-lg bg-pip-gold bg-opacity-20 flex items-center justify-center">
+                                    <i class="fa-solid fa-coins text-pip-gold text-xl"></i>
+                                </div>
+                                <span class="badge-hot text-xs text-white px-2 py-1 rounded-full font-bold">HOT</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-1">Gold Plan</h3>
+                            <p class="text-gray-400 text-sm mb-4">Maximum returns, medium risk</p>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Daily Return</span>
+                                    <span class="font-bold text-pip-accent">1.0%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Duration</span>
+                                    <span class="font-bold">60 Days</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Total APY</span>
+                                    <span class="font-bold text-pip-gold">~365%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Min / Max</span>
+                                    <span class="font-bold">$1,000 - $50,000</span>
+                                </div>
+                            </div>
+                            <button class="w-full bg-pip-gold hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition">
+                                Invest Now
+                            </button>
+                        </div>
+
+                        <!-- Platinum Plan -->
+                        <div class="plan-card glass border border-pip-border rounded-xl p-6 cursor-pointer" onclick="openInvestModal('Platinum', 2, 90, 5000, 500000)">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-lg bg-purple-500 bg-opacity-20 flex items-center justify-center">
+                                    <i class="fa-solid fa-gem text-purple-500 text-xl"></i>
+                                </div>
+                                <span class="badge-pro text-xs text-pip-dark px-2 py-1 rounded-full font-bold">PRO</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-1">Platinum Plan</h3>
+                            <p class="text-gray-400 text-sm mb-4">Elite tier for serious investors</p>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Daily Return</span>
+                                    <span class="font-bold text-pip-accent">2.0%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Duration</span>
+                                    <span class="font-bold">90 Days</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Total APY</span>
+                                    <span class="font-bold text-pip-gold">~730%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Min / Max</span>
+                                    <span class="font-bold">$5,000 - $500,000</span>
+                                </div>
+                            </div>
+                            <button class="w-full bg-purple-500 hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition">
+                                Invest Now
+                            </button>
+                        </div>
+
+                        <!-- VIP Plan -->
+                        <div class="plan-card glass border border-pip-border rounded-xl p-6 cursor-pointer" onclick="openInvestModal('VIP', 3, 180, 10000, 1000000)">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-lg bg-pip-red bg-opacity-20 flex items-center justify-center">
+                                    <i class="fa-solid fa-crown text-pip-red text-xl"></i>
+                                </div>
+                            </div>
+                            <h3 class="text-xl font-bold mb-1">VIP Plan</h3>
+                            <p class="text-gray-400 text-sm mb-4">Exclusive high-yield opportunity</p>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Daily Return</span>
+                                    <span class="font-bold text-pip-accent">3.0%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Duration</span>
+                                    <span class="font-bold">180 Days</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Total APY</span>
+                                    <span class="font-bold text-pip-gold">~1095%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Min / Max</span>
+                                    <span class="font-bold">$10,000 - $1M</span>
+                                </div>
+                            </div>
+                            <button class="w-full bg-pip-red hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition">
+                                Invest Now
+                            </button>
+                        </div>
+
+                        <!-- Forex Scalper -->
+                        <div class="plan-card glass border border-pip-border rounded-xl p-6 cursor-pointer" onclick="openInvestModal('Forex Scalper', 0.8, 45, 500, 25000)">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-lg bg-pip-accent bg-opacity-20 flex items-center justify-center">
+                                    <i class="fa-solid fa-bolt text-pip-accent text-xl"></i>
+                                </div>
+                            </div>
+                            <h3 class="text-xl font-bold mb-1">Forex Scalper</h3>
+                            <p class="text-gray-400 text-sm mb-4">Short-term forex strategy</p>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Daily Return</span>
+                                    <span class="font-bold text-pip-accent">0.8%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Duration</span>
+                                    <span class="font-bold">45 Days</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Total APY</span>
+                                    <span class="font-bold text-pip-gold">~292%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Min / Max</span>
+                                    <span class="font-bold">$500 - $25,000</span>
+                                </div>
+                            </div>
+                            <button class="w-full bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition">
+                                Invest Now
+                            </button>
+                        </div>
+
+                        <!-- Crypto Yield -->
+                        <div class="plan-card glass border border-pip-border rounded-xl p-6 cursor-pointer" onclick="openInvestModal('Crypto Yield', 1.5, 120, 2000, 100000)">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-lg bg-orange-500 bg-opacity-20 flex items-center justify-center">
+                                    <i class="fa-brands fa-bitcoin text-orange-500 text-xl"></i>
+                                </div>
+                                <span class="badge-new text-xs text-white px-2 py-1 rounded-full font-bold">NEW</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-1">Crypto Yield</h3>
+                            <p class="text-gray-400 text-sm mb-4">Long-term crypto staking</p>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Daily Return</span>
+                                    <span class="font-bold text-pip-accent">1.5%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Duration</span>
+                                    <span class="font-bold">120 Days</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Total APY</span>
+                                    <span class="font-bold text-pip-gold">~547%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Min / Max</span>
+                                    <span class="font-bold">$2,000 - $100,000</span>
+                                </div>
+                            </div>
+                            <button class="w-full bg-orange-500 hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition">
+                                Invest Now
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <!-- My Investments -->
+                    <div class="glass border border-pip-border rounded-xl p-5">
+                        <h3 class="font-bold mb-4">My Active Investments</h3>
+                        <div id="my-investments" class="space-y-3">
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fa-solid fa-piggy-bank text-3xl mb-2"></i>
+                                <p class="text-sm">No active investments yet</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========== TRADING BOTS SECTION ========== -->
+                <section id="section-bots" class="hidden space-y-6">
+                    
+                    <!-- Header -->
+                    <div class="glass border border-pip-border rounded-xl p-6 glow-green">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-2xl font-bold mb-2">Trading Bots</h2>
+                                <p class="text-gray-400">Let our AI-powered bots trade for you 24/7. Choose a strategy and let it run.</p>
+                            </div>
+                            <div class="hidden md:flex items-center space-x-2 bg-pip-accent bg-opacity-10 border border-pip-accent rounded-lg px-4 py-2">
+                                <i class="fa-solid fa-circle text-pip-accent text-xs animate-pulse"></i>
+                                <span class="text-sm text-pip-accent font-bold">2 Bots Available</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bots Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        
+                        <!-- Grid Bot -->
+                        <div class="bot-card glass border border-pip-border rounded-xl p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                                        <i class="fa-solid fa-robot text-white text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold">Grid Trading Bot</h3>
+                                        <p class="text-xs text-gray-500">Best for ranging markets</p>
+                                    </div>
+                                </div>
+                                <span class="badge-pro text-xs text-pip-dark px-2 py-1 rounded-full font-bold">PRO</span>
+                            </div>
+                            
+                            <p class="text-sm text-gray-400 mb-4">Automatically buys low and sells high within a price range. Perfect for sideways markets like EUR/USD and GBP/USD.</p>
+                            
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Avg. Monthly ROI</p>
+                                    <p class="text-lg font-bold text-pip-accent">+18.5%</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Win Rate</p>
+                                    <p class="text-lg font-bold">78%</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Min Capital</p>
+                                    <p class="text-lg font-bold">$500</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Active Users</p>
+                                    <p class="text-lg font-bold">2,341</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center space-x-2 mb-4">
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">EUR/USD</span>
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">GBP/USD</span>
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">USD/JPY</span>
+                            </div>
+
+                            <button onclick="openBotModal('Grid Trading Bot', 500, 18.5)" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:opacity-90 text-white font-bold py-3 rounded-lg transition">
+                                Activate Bot
+                            </button>
+                        </div>
+
+                        <!-- DCA Bot -->
+                        <div class="bot-card glass border border-pip-border rounded-xl p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-pip-accent to-blue-500 flex items-center justify-center">
+                                        <i class="fa-solid fa-arrow-trend-up text-white text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold">DCA Master Bot</h3>
+                                        <p class="text-xs text-gray-500">Dollar-Cost Averaging</p>
+                                    </div>
+                                </div>
+                                <span class="badge-new text-xs text-white px-2 py-1 rounded-full font-bold">NEW</span>
+                            </div>
+                            
+                            <p class="text-sm text-gray-400 mb-4">Automatically accumulates positions on dips using smart DCA strategy. Ideal for long-term growth on trending pairs.</p>
+                            
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Avg. Monthly ROI</p>
+                                    <p class="text-lg font-bold text-pip-accent">+12.3%</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Win Rate</p>
+                                    <p class="text-lg font-bold">85%</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Min Capital</p>
+                                    <p class="text-lg font-bold">$1,000</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Active Users</p>
+                                    <p class="text-lg font-bold">1,892</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center space-x-2 mb-4">
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">XAU/USD</span>
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">BTC/USD</span>
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">ETH/USD</span>
+                            </div>
+
+                            <button onclick="openBotModal('DCA Master Bot', 1000, 12.3)" class="w-full bg-gradient-to-r from-pip-accent to-blue-500 hover:opacity-90 text-white font-bold py-3 rounded-lg transition">
+                                Activate Bot
+                            </button>
+                        </div>
+
+                        <!-- Scalper Bot -->
+                        <div class="bot-card glass border border-pip-border rounded-xl p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-pip-red to-orange-500 flex items-center justify-center">
+                                        <i class="fa-solid fa-bolt text-white text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold">Scalper Pro Bot</h3>
+                                        <p class="text-xs text-gray-500">High-frequency scalping</p>
+                                    </div>
+                                </div>
+                                <span class="badge-hot text-xs text-white px-2 py-1 rounded-full font-bold">HOT</span>
+                            </div>
+                            
+                            <p class="text-sm text-gray-400 mb-4">Executes dozens of trades per hour with tight stop losses. High risk, high reward strategy for volatile markets.</p>
+                            
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Avg. Monthly ROI</p>
+                                    <p class="text-lg font-bold text-pip-accent">+25.8%</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Win Rate</p>
+                                    <p class="text-lg font-bold">65%</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Min Capital</p>
+                                    <p class="text-lg font-bold">$2,000</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Active Users</p>
+                                    <p class="text-lg font-bold">3,127</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center space-x-2 mb-4">
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">XAU/USD</span>
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">GBP/JPY</span>
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">EUR/JPY</span>
+                            </div>
+
+                            <button onclick="openBotModal('Scalper Pro Bot', 2000, 25.8)" class="w-full bg-gradient-to-r from-pip-red to-orange-500 hover:opacity-90 text-white font-bold py-3 rounded-lg transition">
+                                Activate Bot
+                            </button>
+                        </div>
+
+                        <!-- Arbitrage Bot -->
+                        <div class="bot-card glass border border-pip-border rounded-xl p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-pip-gold to-yellow-600 flex items-center justify-center">
+                                        <i class="fa-solid fa-shuffle text-white text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold">Arbitrage Bot</h3>
+                                        <p class="text-xs text-gray-500">Cross-market arbitrage</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <p class="text-sm text-gray-400 mb-4">Exploits price differences across markets. Low risk, consistent returns with minimal drawdown.</p>
+                            
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Avg. Monthly ROI</p>
+                                    <p class="text-lg font-bold text-pip-accent">+8.2%</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Win Rate</p>
+                                    <p class="text-lg font-bold">92%</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Min Capital</p>
+                                    <p class="text-lg font-bold">$5,000</p>
+                                </div>
+                                <div class="bg-pip-dark rounded-lg p-3">
+                                    <p class="text-xs text-gray-500">Active Users</p>
+                                    <p class="text-lg font-bold">987</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center space-x-2 mb-4">
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">All Pairs</span>
+                                <span class="text-xs bg-pip-dark px-2 py-1 rounded">Multi-Market</span>
+                            </div>
+
+                            <button onclick="openBotModal('Arbitrage Bot', 5000, 8.2)" class="w-full bg-gradient-to-r from-pip-gold to-yellow-600 hover:opacity-90 text-pip-dark font-bold py-3 rounded-lg transition">
+                                Activate Bot
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <!-- My Active Bots -->
+                    <div class="glass border border-pip-border rounded-xl p-5">
+                        <h3 class="font-bold mb-4">My Active Bots</h3>
+                        <div id="my-bots" class="space-y-3">
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fa-solid fa-robot text-3xl mb-2"></i>
+                                <p class="text-sm">No active bots running</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========== WALLET SECTION ========== -->
+                <section id="section-wallet" class="hidden space-y-6">
+                    <div class="glass border border-pip-border rounded-xl p-6 glow-green">
+                        <p class="text-xs text-gray-500 uppercase mb-2">Available Balance</p>
+                        <p class="text-4xl font-bold text-pip-accent mb-4" id="wallet-balance">$10,000.00</p>
+                        <div class="flex space-x-3">
+                            <button onclick="openWalletModal('deposit')" class="bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 px-6 rounded-lg transition">
+                                <i class="fa-solid fa-plus mr-2"></i>Deposit
+                            </button>
+                            <button onclick="openWalletModal('withdraw')" class="bg-pip-dark hover:bg-pip-border text-white font-bold py-3 px-6 rounded-lg transition border border-pip-border">
+                                <i class="fa-solid fa-minus mr-2"></i>Withdraw
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========== HISTORY SECTION ========== -->
+                <section id="section-history" class="hidden">
+                    <div class="glass border border-pip-border rounded-xl p-5">
+                        <h3 class="font-bold mb-4">Transaction History</h3>
+                        <div id="transaction-history" class="space-y-2">
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fa-solid fa-clock-rotate-left text-3xl mb-2"></i>
+                                <p class="text-sm">No transactions yet</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========== REFERRAL SECTION ========== -->
+                <section id="section-referral" class="hidden space-y-6">
+                    <div class="glass border border-pip-border rounded-xl p-6">
+                        <h2 class="text-2xl font-bold mb-2">Referral Program</h2>
+                        <p class="text-gray-400 mb-6">Earn 10% commission on every trade your referrals make. Forever.</p>
+                        
+                        <div class="bg-pip-dark border border-pip-border rounded-lg p-4 mb-4">
+                            <p class="text-xs text-gray-500 mb-2">Your Referral Link</p>
+                            <div class="flex items-center space-x-2">
+                                <input type="text" id="referral-link" readonly class="flex-1 bg-pip-card border border-pip-border rounded px-3 py-2 text-sm text-pip-accent">
+                                <button onclick="copyReferral()" class="bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold px-4 py-2 rounded text-sm">Copy</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="bg-pip-dark rounded-lg p-4 text-center">
+                                <p class="text-xs text-gray-500 mb-1">Total Referrals</p>
+                                <p class="text-2xl font-bold">0</p>
+                            </div>
+                            <div class="bg-pip-dark rounded-lg p-4 text-center">
+                                <p class="text-xs text-gray-500 mb-1">Active Referrals</p>
+                                <p class="text-2xl font-bold">0</p>
+                            </div>
+                            <div class="bg-pip-dark rounded-lg p-4 text-center">
+                                <p class="text-xs text-gray-500 mb-1">Commission Earned</p>
+                                <p class="text-2xl font-bold text-pip-accent">$0.00</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========== SETTINGS SECTION ========== -->
+                <section id="section-settings" class="hidden space-y-6">
+                    <div class="glass border border-pip-border rounded-xl p-6">
+                        <h2 class="text-2xl font-bold mb-6">Account Settings</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-xs text-gray-500 mb-1 block">Username</label>
+                                <input type="text" id="settings-username" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent text-white">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 mb-1 block">Email</label>
+                                <input type="email" id="settings-email" readonly class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm text-gray-500">
+                            </div>
+                            <button onclick="saveSettings()" class="bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 px-6 rounded-lg transition">
+                                Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- INVESTMENT MODAL -->
+    <div id="invest-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm">
+        <div class="glass border border-pip-border rounded-xl p-8 w-full max-w-md relative">
+            <button onclick="closeInvestModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h2 class="text-2xl font-bold mb-2" id="invest-plan-name">Investment Plan</h2>
+            <p class="text-gray-400 text-sm mb-6">Enter the amount you want to invest</p>
+            
+            <div class="bg-pip-dark border border-pip-border rounded-lg p-4 mb-4">
+                <div class="flex justify-between text-sm mb-2">
+                    <span class="text-gray-500">Daily Return</span>
+                    <span class="font-bold text-pip-accent" id="invest-daily">0%</span>
+                </div>
+                <div class="flex justify-between text-sm mb-2">
+                    <span class="text-gray-500">Duration</span>
+                    <span class="font-bold" id="invest-duration">0 days</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Total Return</span>
+                    <span class="font-bold text-pip-gold" id="invest-total-return">$0.00</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-gray-500 mb-1 block">Investment Amount (USD)</label>
+                <input type="number" id="invest-amount" min="100" step="100" oninput="calculateInvestReturn()" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent text-white" placeholder="Enter amount">
+                <p class="text-xs text-gray-500 mt-1" id="invest-range">Min: $100 - Max: $5,000</p>
+            </div>
+
+            <button onclick="confirmInvestment()" class="w-full bg-pip-gold hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition">
+                Confirm Investment
+            </button>
+        </div>
+    </div>
+
+    <!-- BOT MODAL -->
+    <div id="bot-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm">
+        <div class="glass border border-pip-border rounded-xl p-8 w-full max-w-md relative">
+            <button onclick="closeBotModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h2 class="text-2xl font-bold mb-2" id="bot-name">Activate Bot</h2>
+            <p class="text-gray-400 text-sm mb-6">Configure your trading bot</p>
+            
+            <div class="mb-4">
+                <label class="text-xs text-gray-500 mb-1 block">Capital Allocation (USD)</label>
+                <input type="number" id="bot-capital" min="500" step="100" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent text-white" placeholder="Enter capital">
+                <p class="text-xs text-gray-500 mt-1" id="bot-min">Minimum: $500</p>
+            </div>
+
+            <div class="bg-pip-dark border border-pip-border rounded-lg p-4 mb-4">
+                <div class="flex justify-between text-sm mb-2">
+                    <span class="text-gray-500">Expected Monthly ROI</span>
+                    <span class="font-bold text-pip-accent" id="bot-roi">0%</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Risk Level</span>
+                    <span class="font-bold text-pip-gold">Medium</span>
+                </div>
+            </div>
+
+            <button onclick="confirmBotActivation()" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:opacity-90 text-white font-bold py-3 rounded-lg transition">
+                Activate Bot
+            </button>
+        </div>
+    </div>
+
+    <!-- WALLET MODAL -->
+    <div id="wallet-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm">
+        <div class="glass border border-pip-border rounded-xl p-8 w-full max-w-md relative">
+            <button onclick="closeWalletModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h2 class="text-2xl font-bold mb-2" id="wallet-modal-title">Deposit Funds</h2>
+            
+            <div class="bg-pip-dark border border-pip-border rounded-lg p-4 mb-4">
+                <p class="text-xs text-gray-500 mb-1">Current Balance</p>
+                <p class="text-2xl font-bold text-pip-accent" id="wallet-modal-balance">$10,000.00</p>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 mb-4">
+                <button onclick="setWalletAmount(100)" class="bg-pip-dark hover:bg-pip-border text-sm py-2 rounded transition">$100</button>
+                <button onclick="setWalletAmount(1000)" class="bg-pip-dark hover:bg-pip-border text-sm py-2 rounded transition">$1,000</button>
+                <button onclick="setWalletAmount(10000)" class="bg-pip-dark hover:bg-pip-border text-sm py-2 rounded transition">$10,000</button>
+                <button onclick="setWalletAmount(100000)" class="bg-pip-dark hover:bg-pip-border text-sm py-2 rounded transition">$100,000</button>
+            </div>
+
+            <div class="mb-4">
+                <input type="number" id="wallet-amount" min="1" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent text-white" placeholder="Enter amount">
+            </div>
+
+            <button onclick="processWallet()" id="wallet-action-btn" class="w-full bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition">
+                Deposit Funds
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. SUPABASE SETUP
+        // ==========================================
+        const supabaseUrl = 'https://mkuququdqwntwtwwkwvi.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rdXF1cXVkcXdudHd0d3drd3ZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMjkxMDMsImV4cCI6MjExMjkwNTEwM30.dyeh1rG7MTXZFgjeAvgLvq8mAC0Os8z4XckBNDW0bkQ';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+        let currentUser = null;
+        let currentPlan = null;
+        let currentBot = null;
+        let walletMode = 'deposit';
+
+        // ==========================================
+        // 2. TOAST SYSTEM
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'border-pip-accent bg-pip-accent bg-opacity-10', error: 'border-pip-red bg-pip-red bg-opacity-10', info: 'border-blue-500 bg-blue-500 bg-opacity-10' };
+            const icons = { success: 'fa-circle-check text-pip-accent', error: 'fa-circle-xmark text-pip-red', info: 'fa-circle-info text-blue-500' };
+            toast.className = `pointer-events-auto glass border ${colors[type]} rounded-lg p-4 min-w-[300px] flex items-start space-x-3`;
+            toast.style.animation = 'slideIn 0.3s ease-out';
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} mt-0.5"></i><div class="flex-1"><p class="text-sm font-medium">${message}</p></div><button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xs"></i></button>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        // ==========================================
+        // 3. SECTION SWITCHING
+        // ==========================================
+        function switchSection(section) {
+            // Hide all sections
+            document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+            // Show selected
+            document.getElementById(`section-${section}`).classList.remove('hidden');
+            
+            // Update menu
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            const activeMenu = document.querySelector(`[data-section="${section}"]`);
+            if (activeMenu) activeMenu.classList.add('active');
+
+            // Update header
+            const titles = {
+                overview: ['Dashboard Overview', 'Welcome back, trader'],
+                plans: ['Investment Plans', 'Earn passive income with curated plans'],
+                bots: ['Trading Bots', 'Automate your trading strategy'],
+                wallet: ['Wallet', 'Manage your funds'],
+                history: ['Transaction History', 'View all your transactions'],
+                referral: ['Referral Program', 'Earn 10% commission forever'],
+                settings: ['Settings', 'Manage your account']
+            };
+            document.getElementById('page-title').textContent = titles[section][0];
+            document.getElementById('page-subtitle').textContent = titles[section][1];
+
+            // Load data for specific sections
+            if (section === 'plans') loadMyInvestments();
+            if (section === 'bots') loadMyBots();
+            if (section === 'history') loadTransactionHistory();
+        }
+
+        // ==========================================
+        // 4. AUTH CHECK
+        // ==========================================
+        supabase.auth.getSession().then(async ({ data: { session } }) => {
+            if (!session) {
+                window.location.href = 'auth.html';
+                return;
+            }
+            currentUser = session.user;
+            await loadUserData();
+            initChart();
+        });
+
+        async function loadUserData() {
+            const { data: profile } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+            if (profile) {
+                document.getElementById('sidebar-username').textContent = profile.username || 'Trader';
+                document.getElementById('sidebar-email').textContent = currentUser.email;
+                document.getElementById('sidebar-avatar').textContent = (profile.username || 'U')[0].toUpperCase();
+                const balanceStr = '$' + parseFloat(profile.balance).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                document.getElementById('top-balance').textContent = balanceStr;
+                document.getElementById('stat-balance').textContent = balanceStr;
+                document.getElementById('wallet-balance').textContent = balanceStr;
+                document.getElementById('wallet-modal-balance').textContent = balanceStr;
+                document.getElementById('settings-username').value = profile.username || '';
+                document.getElementById('settings-email').value = currentUser.email;
+                document.getElementById('referral-link').value = `${window.location.origin}/auth.html?ref=${currentUser.id}`;
+            }
+        }
+
+        async function handleLogout() {
+            await supabase.auth.signOut();
+            window.location.href = 'auth.html';
+        }
+
+        // ==========================================
+        // 5. INVESTMENT PLANS
+        // ==========================================
+        function openInvestModal(name, daily, duration, min, max) {
+            currentPlan = { name, daily, duration, min, max };
+            document.getElementById('invest-plan-name').textContent = name + ' Plan';
+            document.getElementById('invest-daily').textContent = daily + '%';
+            document.getElementById('invest-duration').textContent = duration + ' days';
+            document.getElementById('invest-range').textContent = `Min: $${min.toLocaleString()} - Max: $${max.toLocaleString()}`;
+            document.getElementById('invest-amount').min = min;
+            document.getElementById('invest-amount').max = max;
+            document.getElementById('invest-amount').value = '';
+            document.getElementById('invest-total-return').textContent = '$0.00';
+            document.getElementById('invest-modal').classList.remove('hidden');
+        }
+
+        function closeInvestModal() { document.getElementById('invest-modal').classList.add('hidden'); }
+
+        function calculateInvestReturn() {
+            const amount = parseFloat(document.getElementById('invest-amount').value) || 0;
+            const totalReturn = amount * (currentPlan.daily / 100) * currentPlan.duration;
+            document.getElementById('invest-total-return').textContent = '$' + totalReturn.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        async function confirmInvestment() {
+            const amount = parseFloat(document.getElementById('invest-amount').value);
+            if (!amount || amount < currentPlan.min || amount > currentPlan.max) {
+                showToast(`Amount must be between $${currentPlan.min} and $${currentPlan.max}`, 'error');
+                return;
+            }
+
+            const { data: profile } = await supabase.from('profiles').select('balance').eq('id', currentUser.id).single();
+            if (parseFloat(profile.balance) < amount) {
+                showToast('Insufficient balance', 'error');
+                return;
+            }
+
+            // Deduct from balance
+            const newBalance = parseFloat(profile.balance) - amount;
+            await supabase.from('profiles').update({ balance: newBalance }).eq('id', currentUser.id);
+
+            // Create investment record (using trades table for simplicity)
+            await supabase.from('trades').insert([{
+                user_id: currentUser.id,
+                pair: currentPlan.name + ' Plan',
+                type: 'INVEST',
+                entry_price: amount,
+                amount: amount,
+                status: 'OPEN',
+                pnl: 0,
+                opened_at: new Date().toISOString()
+            }]);
+
+            showToast(`Invested $${amount.toLocaleString()} in ${currentPlan.name} Plan`, 'success');
+            closeInvestModal();
+            await loadUserData();
+            loadMyInvestments();
+        }
+
+        async function loadMyInvestments() {
+            if (!currentUser) return;
+            const { data } = await supabase.from('trades').select('*').eq('user_id', currentUser.id).eq('type', 'INVEST').eq('status', 'OPEN');
+            const container = document.getElementById('my-investments');
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500"><i class="fa-solid fa-piggy-bank text-3xl mb-2"></i><p class="text-sm">No active investments yet</p></div>';
+                document.getElementById('stat-investments').textContent = '$0.00';
+                return;
+            }
+
+            let totalInvested = 0;
+            container.innerHTML = data.map(inv => {
+                totalInvested += inv.amount;
+                const daysPassed = Math.floor((new Date() - new Date(inv.opened_at)) / (1000 * 60 * 60 * 24));
+                return `
+                <div class="bg-pip-dark border border-pip-border rounded-lg p-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold">${inv.pair}</span>
+                        <span class="text-xs bg-pip-accent bg-opacity-20 text-pip-accent px-2 py-1 rounded">ACTIVE</span>
+                    </div>
+                    <div class="grid grid-cols-3 text-xs text-gray-400">
+                        <div><p>Invested</p><p class="text-white font-bold">$${inv.amount.toLocaleString()}</p></div>
+                        <div><p>Days Active</p><p class="text-white font-bold">${daysPassed}</p></div>
+                        <div><p>Status</p><p class="text-pip-accent font-bold">Running</p></div>
+                    </div>
+                </div>
+            `}).join('');
+            document.getElementById('stat-investments').textContent = '$' + totalInvested.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        // ==========================================
+        // 6. TRADING BOTS
+        // ==========================================
+        function openBotModal(name, minCapital, roi) {
+            currentBot = { name, minCapital, roi };
+            document.getElementById('bot-name').textContent = name;
+            document.getElementById('bot-roi').textContent = '+' + roi + '%';
+            document.getElementById('bot-min').textContent = 'Minimum: $' + minCapital.toLocaleString();
+            document.getElementById('bot-capital').min = minCapital;
+            document.getElementById('bot-capital').value = '';
+            document.getElementById('bot-modal').classList.remove('hidden');
+        }
+
+        function closeBotModal() { document.getElementById('bot-modal').classList.add('hidden'); }
+
+        async function confirmBotActivation() {
+            const capital = parseFloat(document.getElementById('bot-capital').value);
+            if (!capital || capital < currentBot.minCapital) {
+                showToast(`Minimum capital is $${currentBot.minCapital.toLocaleString()}`, 'error');
+                return;
+            }
+
+            const { data: profile } = await supabase.from('profiles').select('balance').eq('id', currentUser.id).single();
+            if (parseFloat(profile.balance) < capital) {
+                showToast('Insufficient balance', 'error');
+                return;
+            }
+
+            // Deduct from balance
+            const newBalance = parseFloat(profile.balance) - capital;
+            await supabase.from('profiles').update({ balance: newBalance }).eq('id', currentUser.id);
+
+            // Create bot record
+            await supabase.from('trades').insert([{
+                user_id: currentUser.id,
+                pair: currentBot.name,
+                type: 'BOT',
+                entry_price: capital,
+                amount: capital,
+                status: 'OPEN',
+                pnl: 0,
+                opened_at: new Date().toISOString()
+            }]);
+
+            showToast(`${currentBot.name} activated with $${capital.toLocaleString()}`, 'success');
+            closeBotModal();
+            await loadUserData();
+            loadMyBots();
+        }
+
+        async function loadMyBots() {
+            if (!currentUser) return;
+            const { data } = await supabase.from('trades').select('*').eq('user_id', currentUser.id).eq('type', 'BOT').eq('status', 'OPEN');
+            const container = document.getElementById('my-bots');
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500"><i class="fa-solid fa-robot text-3xl mb-2"></i><p class="text-sm">No active bots running</p></div>';
+                document.getElementById('stat-bots').textContent = '0';
+                return;
+            }
+
+            container.innerHTML = data.map(bot => {
+                const hoursRunning = Math.floor((new Date() - new Date(bot.opened_at)) / (1000 * 60 * 60));
+                return `
+                <div class="bg-pip-dark border border-pip-border rounded-lg p-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                                <i class="fa-solid fa-robot text-white"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold">${bot.pair}</p>
+                                <p class="text-xs text-gray-500">Running for ${hoursRunning} hours</p>
+                            </div>
+                        </div>
+                        <span class="text-xs bg-pip-green bg-opacity-20 text-pip-green px-2 py-1 rounded flex items-center">
+                            <i class="fa-solid fa-circle text-xs mr-1 animate-pulse"></i>ACTIVE
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-3 text-xs text-gray-400">
+                        <div><p>Capital</p><p class="text-white font-bold">$${bot.amount.toLocaleString()}</p></div>
+                        <div><p>Current PnL</p><p class="text-pip-accent font-bold">+$${(bot.amount * 0.05).toFixed(2)}</p></div>
+                        <div><p>Status</p><p class="text-pip-accent font-bold">Trading</p></div>
+                    </div>
+                    <button onclick="stopBot('${bot.id}', ${bot.amount})" class="w-full mt-3 bg-pip-red hover:bg-opacity-90 text-white text-xs py-2 rounded transition">Stop Bot</button>
+                </div>
+            `}).join('');
+            document.getElementById('stat-bots').textContent = data.length;
+        }
+
+        async function stopBot(botId, capital) {
+            if (!confirm('Stop this bot and return capital to your wallet?')) return;
+            
+            await supabase.from('trades').update({ status: 'CLOSED', closed_at: new Date().toISOString() }).eq('id', botId);
+            
+            const { data: profile } = await supabase.from('profiles').select('balance').eq('id', currentUser.id).single();
+            const newBalance = parseFloat(profile.balance) + capital;
+            await supabase.from('profiles').update({ balance: newBalance }).eq('id', currentUser.id);
+
+            showToast('Bot stopped. Capital returned to wallet.', 'success');
+            await loadUserData();
+            loadMyBots();
+        }
+
+        // ==========================================
+        // 7. WALLET
+        // ==========================================
+        function openWalletModal(mode) {
+            walletMode = mode;
+            document.getElementById('wallet-modal-title').textContent = mode === 'deposit' ? 'Deposit Funds' : 'Withdraw Funds';
+            const btn = document.getElementById('wallet-action-btn');
+            btn.textContent = mode === 'deposit' ? 'Deposit Funds' : 'Withdraw Funds';
+            btn.className = mode === 'deposit' 
+                ? 'w-full bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition'
+                : 'w-full bg-pip-red hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition';
+            document.getElementById('wallet-amount').value = '';
+            document.getElementById('wallet-modal').classList.remove('hidden');
+        }
+
+        function closeWalletModal() { document.getElementById('wallet-modal').classList.add('hidden'); }
+        function setWalletAmount(amount) { document.getElementById('wallet-amount').value = amount; }
+
+        async function processWallet() {
+            const amount = parseFloat(document.getElementById('wallet-amount').value);
+            if (!amount || amount <= 0) { showToast('Enter a valid amount', 'error'); return; }
+
+            const { data: profile } = await supabase.from('profiles').select('balance').eq('id', currentUser.id).single();
+            let newBalance = parseFloat(profile.balance);
+
+            if (walletMode === 'deposit') {
+                newBalance += amount;
+                showToast(`Deposited $${amount.toLocaleString()}`, 'success');
+            } else {
+                if (amount > newBalance) { showToast('Insufficient balance', 'error'); return; }
+                newBalance -= amount;
+                showToast(`Withdrew $${amount.toLocaleString()}`, 'success');
+            }
+
+            await supabase.from('profiles').update({ balance: newBalance }).eq('id', currentUser.id);
+            closeWalletModal();
+            await loadUserData();
+        }
+
+        // ==========================================
+        // 8. UTILITIES
+        // ==========================================
+        function copyReferral() {
+            const link = document.getElementById('referral-link');
+            link.select();
+            document.execCommand('copy');
+            showToast('Referral link copied!', 'success');
+        }
+
+        async function saveSettings() {
+            const username = document.getElementById('settings-username').value;
+            await supabase.from('profiles').update({ username }).eq('id', currentUser.id);
+            showToast('Settings saved', 'success');
+            await loadUserData();
+        }
+
+        async function loadTransactionHistory() {
+            if (!currentUser) return;
+            const { data } = await supabase.from('trades').select('*').eq('user_id', currentUser.id).eq('status', 'CLOSED').order('closed_at', { ascending: false });
+            const container = document.getElementById('transaction-history');
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500"><i class="fa-solid fa-clock-rotate-left text-3xl mb-2"></i><p class="text-sm">No transactions yet</p></div>';
+                return;
+            }
+
+            container.innerHTML = data.map(tx => `
+                <div class="bg-pip-dark border border-pip-border rounded-lg p-3 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-sm">${tx.pair}</p>
+                        <p class="text-xs text-gray-500">${tx.type} • ${new Date(tx.closed_at).toLocaleDateString()}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold ${tx.pnl >= 0 ? 'price-up' : 'price-down'}">${tx.pnl >= 0 ? '+' : ''}$${tx.pnl.toFixed(2)}</p>
+                        <p class="text-xs text-gray-500">$${tx.amount.toLocaleString()}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 9. CHART
+        // ==========================================
+        function initChart() {
+            const ctx = document.getElementById('portfolioChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Portfolio',
+                        data: [10000, 10200, 10150, 10400, 10600, 10800, 11250],
+                        borderColor: '#00d4aa',
+                        backgroundColor: 'rgba(0, 212, 170, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#64748b' } },
+                        y: { grid: { color: 'rgba(30, 35, 48, 0.5)' }, ticks: { color: '#64748b' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
