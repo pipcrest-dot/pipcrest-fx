@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Returns Processor | Pipcrest FX</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background: #0a0e17; color: #e2e8f0; font-family: system-ui; padding: 20px; }
+        .log { background: #131722; border: 1px solid #1e2330; border-radius: 8px; padding: 15px; margin: 10px 0; font-family: monospace; font-size: 12px; }
+        .success { color: #00d4aa; }
+        .error { color: #ff4757; }
+        .info { color: #3b82f6; }
+        h1 { color: #00d4aa; }
+        .status { background: #131722; padding: 20px; border-radius: 8px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <h1>🤖 Returns Processor</h1>
+    <div class="status">
+        <p>Status: <span id="status" class="success">Running</span></p>
+        <p>Last Run: <span id="last-run">Never</span></p>
+        <p>Total Processed: <span id="total-processed">0</span> investments</p>
+    </div>
+    <div id="logs"></div>
+
+    <script>
+        const supabaseUrl = 'https://mkuququdqwntwtwwkwvi.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rdXF1cXVkcXdudHd0d3drd3ZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMjkxMDMsImV4cCI6MjExMjkwNTEwM30.dyeh1rG7MTXZFgjeAvgLvq8mAC0Os8z4XckBNDW0bkQ';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let totalProcessed = 0;
+
+        function log(message, type = 'info') {
+            const logsDiv = document.getElementById('logs');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log ${type}`;
+            logEntry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logsDiv.insertBefore(logEntry, logsDiv.firstChild);
+            
+            // Keep only last 50 logs
+            while (logsDiv.children.length > 50) {
+                logsDiv.removeChild(logsDiv.lastChild);
+            }
+        }
+
+        // Plan configurations (daily return percentages)
+        const planConfigs = {
+            'Starter Plan': { daily: 0.05, duration: 30 },
+            'Gold Plan': { daily: 0.1, duration: 60 },
+            'Platinum Plan': { daily: 0.2, duration: 90 },
+            'VIP Plan': { daily: 0.3, duration: 180 },
+            'Forex Scalper': { daily: 0.08, duration: 45 },
+            'Crypto Yield': { daily: 0.15, duration: 120 }
+        };
+
+        // Bot configurations (monthly return percentages, converted to per-minute for demo)
+        const botConfigs = {
+            'Grid Trading Bot': { monthly: 18.5, perMinute: 0.0000427 }, // 18.5% / 30 / 24 / 60
+            'DCA Master Bot': { monthly: 12.3, perMinute: 0.0000284 },
+            'Scalper Pro Bot': { monthly: 25.8, perMinute: 0.0000595 },
+            'Arbitrage Bot': { monthly: 8.2, perMinute: 0.0000189 }
+        };
+
+        async function processReturns() {
+            log('Starting returns processing...', 'info');
+            document.getElementById('last-run').textContent = new Date().toLocaleTimeString();
+
+            // Process Investment Plans
+            const { data: investments, error: invError } = await supabase
+                .from('trades')
+                .select('*')
+                .eq('type', 'INVEST')
+                .eq('status', 'OPEN');
+
+            if (invError) {
+                log('Error fetching investments: ' + invError.message, 'error');
+            } else if (investments && investments.length > 0) {
+                log(`Found ${investments.length} active investments`, 'info');
+
+                for (const inv of investments) {
+                    const planName = inv.pair;
+                    const config = planConfigs[planName];
+                    
+                    if (!config) {
+                        log(`Unknown plan: ${planName}`, 'error');
+                        continue;
+                    }
+
+                    const daysPassed = Math.floor((new Date() - new Date(inv.opened_at)) / (1000 * 60 * 60 * 24));
+                    
+                    // Check if investment duration expired
+                    if (daysPassed >= config.duration) {
+                        log(`Investment ${inv.id} completed (${daysPassed} days)`, 'success');
+                        
+                        // Calculate total return
+                        const totalReturn = inv.amount * (config.daily / 100) * config.duration;
+                        
+                        // Add return to user balance
+                        const { data: profile } = await supabase
+                            .from('profiles')
+                            .select('balance')
+                            .eq('id', inv.user_id)
+                            .single();
+                        
+                        const newBalance = parseFloat(profile.balance) + inv.amount + totalReturn;
+                        await supabase.from('profiles').update({ balance: newBalance }).eq('id', inv.user_id);
+                        
+                        // Mark investment as closed
+                        await supabase.from('trades').update({
+                            status: 'CLOSED',
+                            closed_at: new Date().toISOString(),
+                            pnl: totalReturn
+                        }).eq('id', inv.id);
+                        
+                        log(`Paid out $${totalReturn.toFixed(2)} to user ${inv.user_id}`, 'success');
+                        totalProcessed++;
+                    } else {
+                        // Calculate daily return (divided by 1440 minutes, we run every minute)
+                        const minuteReturn = inv.amount * (config.daily / 100) / 1440;
+                        
+                        // Add to user balance
+                        const { data: profile } = await supabase
+                            .from('profiles')
+                            .select('balance')
+                            .eq('id', inv.user_id)
+                            .single();
+                        
+                        const newBalance = parseFloat(profile.balance) + minuteReturn;
+                        await supabase.from('profiles').update({ balance: newBalance }).eq('id', inv.user_id);
+                        
+                        // Update trade PnL
+                        const currentPnl = inv.pnl || 0;
+                        await supabase.from('trades').update({
+                            pnl: currentPnl + minuteReturn
+                        }).eq('id', inv.id);
+                        
+                        log(`Added $${minuteReturn.toFixed(4)} to user ${inv.user_id} from ${planName}`, 'success');
+                        totalProcessed++;
+                    }
+                }
+            }
+
+            // Process Trading Bots
+            const { data: bots, error: botError } = await supabase
+                .from('trades')
+                .select('*')
+                .eq('type', 'BOT')
+                .eq('status', 'OPEN');
+
+            if (botError) {
+                log('Error fetching bots: ' + botError.message, 'error');
+            } else if (bots && bots.length > 0) {
+                log(`Found ${bots.length} active bots`, 'info');
+
+                for (const bot of bots) {
+                    const botName = bot.pair;
+                    const config = botConfigs[botName];
+                    
+                    if (!config) {
+                        log(`Unknown bot: ${botName}`, 'error');
+                        continue;
+                    }
+
+                    // Calculate per-minute return
+                    const minuteReturn = bot.amount * config.perMinute;
+                    
+                    // Add to user balance
+                    const { data: profile } = await supabase
+                        .from('profiles')
+                        .select('balance')
+                        .eq('id', bot.user_id)
+                        .single();
+                    
+                    const newBalance = parseFloat(profile.balance) + minuteReturn;
+                    await supabase.from('profiles').update({ balance: newBalance }).eq('id', bot.user_id);
+                    
+                    // Update bot PnL
+                    const currentPnl = bot.pnl || 0;
+                    await supabase.from('trades').update({
+                        pnl: currentPnl + minuteReturn
+                    }).eq('id', bot.id);
+                    
+                    log(`Bot ${botName} earned $${minuteReturn.toFixed(4)} for user ${bot.user_id}`, 'success');
+                    totalProcessed++;
+                }
+            }
+
+            document.getElementById('total-processed').textContent = totalProcessed;
+            log('Returns processing complete', 'success');
+        }
+
+        // Run immediately on load
+        processReturns();
+
+        // Run every 60 seconds
+        setInterval(processReturns, 60000);
+
+        log('Returns processor started. Will run every 60 seconds.', 'info');
+    </script>
+</body>
+</html>
