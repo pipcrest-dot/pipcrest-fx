@@ -21,6 +21,7 @@
                         'pip-red': '#ff4757',
                         'pip-green': '#00d4aa',
                         'pip-blue': '#3b82f6',
+                        'pip-gold': '#f59e0b',
                     }
                 }
             }
@@ -35,54 +36,29 @@
         .tab-active { border-bottom: 2px solid #00d4aa; color: #00d4aa; }
         .modal-enter { animation: modalFadeIn 0.2s ease-out forwards; }
         @keyframes modalFadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        
-        /* Interactive hover effects */
         .hover-lift { transition: all 0.2s ease; }
         .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0, 212, 170, 0.15); }
-        
-        /* Clickable order book rows */
         .order-row { transition: all 0.15s ease; cursor: pointer; }
         .order-row:hover { background: rgba(30, 35, 48, 0.8); transform: scale(1.01); }
         .order-row:active { transform: scale(0.99); }
-        
-        /* Watchlist items */
         .watchlist-item { transition: all 0.2s ease; }
         .watchlist-item:hover { background: rgba(0, 212, 170, 0.05); border-left: 3px solid #00d4aa; }
         .watchlist-item:active { transform: scale(0.98); }
-        
-        /* Button animations */
         .btn-pulse { animation: pulse 2s infinite; }
         @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(0, 212, 170, 0); } }
-        
-        /* Price flash animation */
         .flash-green { animation: flashGreen 0.5s ease; }
         .flash-red { animation: flashRed 0.5s ease; }
         @keyframes flashGreen { 0%, 100% { background: transparent; } 50% { background: rgba(0, 212, 170, 0.2); } }
         @keyframes flashRed { 0%, 100% { background: transparent; } 50% { background: rgba(255, 71, 87, 0.2); } }
-        
-        /* Gradient borders */
-        .gradient-border { position: relative; }
-        .gradient-border::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            padding: 1px;
-            background: linear-gradient(135deg, #00d4aa, #3b82f6);
-            border-radius: inherit;
-            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-        }
     </style>
 </head>
 <body class="min-h-screen overflow-x-hidden flex flex-col">
 
-    <!-- TOAST CONTAINER -->
     <div id="toast-container" class="fixed top-20 right-4 z-[100] space-y-2 pointer-events-none"></div>
 
     <!-- Top Ticker -->
     <div class="bg-pip-card border-b border-pip-border overflow-hidden">
-        <div class="flex items-center space-x-8 px-4 py-2 text-sm whitespace-nowrap animate-scroll">
+        <div class="flex items-center space-x-8 px-4 py-2 text-sm whitespace-nowrap">
             <div class="flex items-center space-x-2"><span class="text-gray-400">EUR/USD</span><span class="font-bold">1.0842</span><span class="price-up text-xs">+0.15%</span></div>
             <div class="flex items-center space-x-2"><span class="text-gray-400">GBP/USD</span><span class="font-bold">1.2631</span><span class="price-down text-xs">-0.08%</span></div>
             <div class="flex items-center space-x-2"><span class="text-gray-400">USD/JPY</span><span class="font-bold">149.52</span><span class="price-up text-xs">+0.22%</span></div>
@@ -96,28 +72,26 @@
         <div class="px-4 py-3">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-8">
-                    <div class="flex items-center cursor-pointer hover-lift" onclick="window.location.href='dashboard.html'">
+                    <a href="dashboard.html" class="flex items-center cursor-pointer hover-lift">
                         <i class="fa-solid fa-chart-line text-pip-accent text-2xl mr-2"></i>
                         <span class="text-xl font-bold">Pipcrest <span class="text-pip-accent">FX</span></span>
-                    </div>
+                    </a>
                     <div class="hidden lg:flex items-center space-x-1">
                         <a href="dashboard.html" class="px-4 py-2 text-sm text-gray-400 hover:text-white hover:bg-pip-dark rounded-lg transition">Dashboard</a>
-                        <a href="#" class="px-4 py-2 text-sm text-white bg-pip-dark rounded-lg">Trading</a>
+                        <a href="index.html" class="px-4 py-2 text-sm text-white bg-pip-dark rounded-lg">Trading</a>
                         <a href="dashboard.html" class="px-4 py-2 text-sm text-gray-400 hover:text-white hover:bg-pip-dark rounded-lg transition">Investments</a>
                     </div>
                 </div>
                 <div class="flex items-center space-x-4">
-                    <!-- Logged Out -->
                     <div id="auth-buttons" class="flex items-center space-x-3">
                         <button onclick="openAuthModal('login')" class="text-gray-300 hover:text-white transition text-sm font-medium hover-lift px-3 py-2 rounded-lg hover:bg-pip-dark">Log In</button>
                         <button onclick="openAuthModal('signup')" class="bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-2 px-4 rounded-lg transition text-sm hover-lift">Open Account</button>
                     </div>
-                    <!-- Logged In -->
                     <div id="user-menu" class="hidden flex items-center space-x-4">
-                        <button onclick="window.location.href='dashboard.html'" class="flex items-center space-x-2 bg-pip-card px-3 py-2 rounded-lg border border-pip-border hover:border-pip-accent transition hover-lift">
+                        <a href="dashboard.html" class="flex items-center space-x-2 bg-pip-card px-3 py-2 rounded-lg border border-pip-border hover:border-pip-accent transition hover-lift">
                             <i class="fa-solid fa-wallet text-pip-accent"></i>
                             <span id="user-balance" class="text-sm font-bold">$10,000.00</span>
-                        </button>
+                        </a>
                         <div class="flex items-center space-x-2">
                             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-pip-accent to-blue-500 flex items-center justify-center text-white font-bold" id="user-avatar">U</div>
                             <span id="user-display" class="text-sm font-medium hidden md:block">User</span>
@@ -154,7 +128,6 @@
                     <input type="password" id="auth-password" required minlength="6" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent transition text-white" placeholder="••••••••">
                 </div>
                 <p id="auth-error" class="text-pip-red text-xs hidden bg-pip-red bg-opacity-10 p-2 rounded"></p>
-                <p id="auth-success" class="text-pip-accent text-xs hidden bg-pip-accent bg-opacity-10 p-2 rounded"></p>
                 <button type="submit" id="auth-submit-btn" class="w-full bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition mt-4 hover-lift">Sign In</button>
             </form>
         </div>
@@ -233,7 +206,6 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
-                    <!-- Bids -->
                     <div>
                         <div class="grid grid-cols-3 text-xs text-gray-500 mb-2 px-2">
                             <span>Price</span>
@@ -242,7 +214,6 @@
                         </div>
                         <div class="space-y-1" id="bids-container"></div>
                     </div>
-                    <!-- Asks -->
                     <div>
                         <div class="grid grid-cols-3 text-xs text-gray-500 mb-2 px-2">
                             <span>Price</span>
@@ -263,7 +234,6 @@
                 <button onclick="switchPanel('history')" id="btn-panel-history" class="flex-1 py-3 text-sm text-gray-400 hover:text-white transition">History</button>
             </div>
 
-            <!-- Trade Panel -->
             <div id="panel-trade" class="p-4 flex-1">
                 <div class="grid grid-cols-2 gap-2 mb-4">
                     <button id="btn-buy" class="bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition hover-lift btn-pulse" onclick="setTradeType('BUY')">
@@ -300,7 +270,7 @@
                 </div>
 
                 <div class="bg-pip-dark border border-pip-border rounded-lg p-3 mb-4 space-y-2 text-xs">
-                    <div class="flex justify-between"><span class="text-gray-500">Available Balance</span><span class="font-bold">$10,000.00</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Available Balance</span><span class="font-bold" id="available-balance">$10,000.00</span></div>
                     <div class="flex justify-between"><span class="text-gray-500">Required Margin</span><span class="font-bold">$10.84</span></div>
                 </div>
 
@@ -309,12 +279,10 @@
                 </button>
             </div>
 
-            <!-- Positions Panel -->
             <div id="panel-positions" class="p-4 flex-1 hidden overflow-y-auto">
                 <div id="positions-list" class="space-y-3"></div>
             </div>
 
-            <!-- History Panel -->
             <div id="panel-history" class="p-4 flex-1 hidden overflow-y-auto">
                 <div id="history-list" class="space-y-3"></div>
             </div>
@@ -322,9 +290,6 @@
     </div>
 
     <script>
-        // ==========================================
-        // 1. SUPABASE SETUP
-        // ==========================================
         const supabaseUrl = 'https://mkuququdqwntwtwwkwvi.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rdXF1cXVkcXdudHd0d3drd3ZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMjkxMDMsImV4cCI6MjExMjkwNTEwM30.dyeh1rG7MTXZFgjeAvgLvq8mAC0Os8z4XckBNDW0bkQ';
         const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
@@ -332,26 +297,18 @@
         let currentTradeType = 'BUY';
         let pendingTrade = null;
 
-        // ==========================================
-        // 2. TOAST SYSTEM
-        // ==========================================
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             const colors = { success: 'border-pip-accent bg-pip-accent bg-opacity-10', error: 'border-pip-red bg-pip-red bg-opacity-10', info: 'border-blue-500 bg-blue-500 bg-opacity-10' };
             const icons = { success: 'fa-circle-check text-pip-accent', error: 'fa-circle-xmark text-pip-red', info: 'fa-circle-info text-blue-500' };
             toast.className = `pointer-events-auto glass border ${colors[type]} rounded-lg p-4 min-w-[300px] flex items-start space-x-3`;
-            toast.style.animation = 'slideIn 0.3s ease-out';
             toast.innerHTML = `<i class="fa-solid ${icons[type]} mt-0.5"></i><div class="flex-1"><p class="text-sm font-medium">${message}</p></div><button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xs"></i></button>`;
             container.appendChild(toast);
             setTimeout(() => toast.remove(), 4000);
         }
 
-        // ==========================================
-        // 3. AUTHENTICATION
-        // ==========================================
         let authMode = 'login';
-
         function openAuthModal(mode) { authMode = mode; document.getElementById('auth-modal').classList.remove('hidden'); switchAuthTab(mode); }
         function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
 
@@ -363,17 +320,16 @@
             const submitBtn = document.getElementById('auth-submit-btn');
             
             document.getElementById('auth-error').classList.add('hidden');
-            document.getElementById('auth-success').classList.add('hidden');
 
             if (mode === 'login') {
                 loginTab.classList.add('tab-active', 'text-white'); loginTab.classList.remove('text-gray-400');
                 signupTab.classList.remove('tab-active', 'text-white'); signupTab.classList.add('text-gray-400');
-                usernameField.classList.add('hidden'); document.getElementById('auth-username').removeAttribute('required');
+                usernameField.classList.add('hidden');
                 submitBtn.textContent = 'Sign In';
             } else {
                 signupTab.classList.add('tab-active', 'text-white'); signupTab.classList.remove('text-gray-400');
                 loginTab.classList.remove('tab-active', 'text-white'); loginTab.classList.add('text-gray-400');
-                usernameField.classList.remove('hidden'); document.getElementById('auth-username').setAttribute('required', 'true');
+                usernameField.classList.remove('hidden');
                 submitBtn.textContent = 'Create Account';
             }
         }
@@ -389,18 +345,17 @@
                 const username = document.getElementById('auth-username').value.trim() || 'Trader';
                 const { error } = await supabase.auth.signUp({ email, password, options: { data: { username } } });
                 if (error) { errorEl.textContent = error.message; errorEl.classList.remove('hidden'); } 
-                else { showToast('Account created! Welcome to Pipcrest FX', 'success'); closeAuthModal(); }
+                else { showToast('Account created! Redirecting...', 'success'); setTimeout(() => window.location.href = 'dashboard.html', 1500); }
             } else {
                 const { error } = await supabase.auth.signInWithPassword({ email, password });
                 if (error) { errorEl.textContent = error.message; errorEl.classList.remove('hidden'); } 
-                else { showToast('Welcome back!', 'success'); closeAuthModal(); }
+                else { showToast('Welcome back!', 'success'); setTimeout(() => window.location.href = 'dashboard.html', 1000); }
             }
         }
 
         async function handleLogout() {
             await supabase.auth.signOut();
-            showToast('Logged out successfully', 'info');
-            setTimeout(() => window.location.reload(), 500);
+            window.location.reload();
         }
 
         supabase.auth.onAuthStateChange(async (event, session) => {
@@ -410,7 +365,6 @@
                 document.getElementById('user-menu').classList.remove('hidden');
                 document.getElementById('execute-btn').disabled = false;
                 document.getElementById('execute-btn').innerHTML = '<i class="fa-solid fa-bolt mr-2"></i>' + (currentTradeType === 'BUY' ? 'BUY / LONG' : 'SELL / SHORT');
-                
                 await refreshUserProfile();
                 loadPositions();
                 loadHistory();
@@ -420,8 +374,6 @@
                 document.getElementById('user-menu').classList.add('hidden');
                 document.getElementById('execute-btn').disabled = true;
                 document.getElementById('execute-btn').innerHTML = '<i class="fa-solid fa-lock mr-2"></i>Log In to Trade';
-                document.getElementById('positions-list').innerHTML = '<div class="text-center py-8 text-gray-500"><p class="text-sm">Log in to view positions</p></div>';
-                document.getElementById('history-list').innerHTML = '<div class="text-center py-8 text-gray-500"><p class="text-sm">Log in to view history</p></div>';
             }
         });
 
@@ -433,12 +385,10 @@
                 document.getElementById('user-avatar').textContent = (data.username || 'U')[0].toUpperCase();
                 const balanceStr = '$' + parseFloat(data.balance).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
                 document.getElementById('user-balance').textContent = balanceStr;
+                document.getElementById('available-balance').textContent = balanceStr;
             }
         }
 
-        // ==========================================
-        // 4. ORDER BOOK
-        // ==========================================
         function generateOrderBook() {
             const currentPrice = parseFloat(document.getElementById('currentPrice').textContent);
             const bidsContainer = document.getElementById('bids-container');
@@ -474,12 +424,8 @@
 
         function fillPrice(price) {
             showToast(`Price ${price} selected`, 'info');
-            // You can use this to auto-fill a limit order form if you add one
         }
 
-        // ==========================================
-        // 5. TRADING LOGIC
-        // ==========================================
         function setAmount(amount) {
             document.getElementById('trade-amount').value = amount;
         }
@@ -652,9 +598,6 @@
             if (panel === 'history') loadHistory();
         }
 
-        // ==========================================
-        // 6. UI INITIALIZATION
-        // ==========================================
         const pairs = [
             { pair: 'EUR/USD', name: 'Euro / US Dollar', price: 1.0842, change: 0.15 },
             { pair: 'GBP/USD', name: 'British Pound / US Dollar', price: 1.2631, change: -0.08 },
@@ -697,7 +640,6 @@
             generateOrderBook();
         }
 
-        // Chart
         const ctx = document.getElementById('tradingChart').getContext('2d');
         const tradingChart = new Chart(ctx, {
             type: 'line',
@@ -715,7 +657,6 @@
             }
         });
 
-        // Live Price & Updates
         setInterval(() => {
             const priceEl = document.getElementById('currentPrice');
             let currentPrice = parseFloat(priceEl.textContent);
@@ -735,7 +676,6 @@
             generateOrderBook();
         }, 2000);
 
-        // Initial order book generation
         generateOrderBook();
     </script>
 </body>
