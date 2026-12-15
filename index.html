@@ -4,13 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pipcrest FX | Professional Trading Platform</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <script>
@@ -32,34 +28,27 @@
     <style>
         body { background-color: #0a0e17; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
         .glass { background: rgba(19, 23, 34, 0.85); backdrop-filter: blur(12px); }
-        .hover-scale { transition: transform 0.2s; }
-        .hover-scale:hover { transform: scale(1.02); }
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .price-up { color: #00d4aa; }
         .price-down { color: #ff4757; }
         .tab-active { border-bottom: 2px solid #00d4aa; color: #00d4aa; }
-        
-        /* Modal Animation */
-        .modal-enter { animation: modalFadeIn 0.3s ease-out forwards; }
-        @keyframes modalFadeIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
+        .modal-enter { animation: modalFadeIn 0.2s ease-out forwards; }
+        @keyframes modalFadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
     </style>
 </head>
-<body class="min-h-screen overflow-x-hidden">
+<body class="min-h-screen overflow-x-hidden flex flex-col">
 
-    <!-- Top Ticker Bar -->
+    <!-- Top Ticker -->
     <div class="bg-pip-card border-b border-pip-border overflow-hidden">
-        <div class="flex items-center space-x-8 px-4 py-2 text-sm">
+        <div class="flex items-center space-x-8 px-4 py-2 text-sm whitespace-nowrap">
             <div class="flex items-center space-x-2"><span class="text-gray-400">EUR/USD</span><span class="font-bold">1.0842</span><span class="price-up text-xs">+0.15%</span></div>
             <div class="flex items-center space-x-2"><span class="text-gray-400">GBP/USD</span><span class="font-bold">1.2631</span><span class="price-down text-xs">-0.08%</span></div>
             <div class="flex items-center space-x-2"><span class="text-gray-400">USD/JPY</span><span class="font-bold">149.52</span><span class="price-up text-xs">+0.22%</span></div>
-            <div class="flex items-center space-x-2"><span class="text-gray-400">BTC/USD</span><span class="font-bold">43,250.00</span><span class="price-up text-xs">+1.2%</span></div>
+            <div class="flex items-center space-x-2"><span class="text-gray-400">XAU/USD</span><span class="font-bold">2035.40</span><span class="price-up text-xs">+0.45%</span></div>
         </div>
     </div>
 
-    <!-- Main Navigation -->
+    <!-- Navbar -->
     <nav class="glass border-b border-pip-border sticky top-0 z-40">
         <div class="px-4 py-3">
             <div class="flex items-center justify-between">
@@ -68,31 +57,23 @@
                         <i class="fa-solid fa-chart-line text-pip-accent text-2xl mr-2"></i>
                         <span class="text-xl font-bold">Pipcrest <span class="text-pip-accent">FX</span></span>
                     </div>
-                    <div class="hidden lg:flex items-center space-x-6">
-                        <a href="#" class="text-white hover:text-pip-accent transition text-sm font-medium">Trade</a>
-                        <a href="#" class="text-gray-400 hover:text-pip-accent transition text-sm">Markets</a>
-                        <a href="#" class="text-gray-400 hover:text-pip-accent transition text-sm">Portfolio</a>
-                    </div>
                 </div>
                 <div class="flex items-center space-x-4">
-                    <!-- Logged Out State -->
+                    <!-- Logged Out -->
                     <div id="auth-buttons" class="flex items-center space-x-3">
                         <button onclick="openAuthModal('login')" class="text-gray-300 hover:text-white transition text-sm font-medium">Log In</button>
                         <button onclick="openAuthModal('signup')" class="bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-2 px-4 rounded-lg transition text-sm">Open Account</button>
                     </div>
-                    
-                    <!-- Logged In State (Hidden by default) -->
+                    <!-- Logged In -->
                     <div id="user-menu" class="hidden flex items-center space-x-4">
                         <div class="flex items-center space-x-2 bg-pip-card px-3 py-2 rounded-lg border border-pip-border">
                             <i class="fa-solid fa-wallet text-pip-accent"></i>
                             <span id="user-balance" class="text-sm font-bold">$10,000.00</span>
                         </div>
-                        <div class="flex items-center space-x-2 cursor-pointer group relative">
+                        <div class="flex items-center space-x-2">
                             <div class="w-8 h-8 rounded-full bg-pip-accent flex items-center justify-center text-pip-dark font-bold" id="user-avatar">U</div>
                             <span id="user-display" class="text-sm font-medium hidden md:block">User</span>
-                            <button onclick="handleLogout()" class="text-gray-400 hover:text-pip-red transition ml-2" title="Logout">
-                                <i class="fa-solid fa-right-from-bracket"></i>
-                            </button>
+                            <button onclick="handleLogout()" class="text-gray-400 hover:text-pip-red transition ml-2" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
                         </div>
                     </div>
                 </div>
@@ -103,82 +84,60 @@
     <!-- AUTH MODAL -->
     <div id="auth-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm">
         <div class="glass border border-pip-border rounded-xl p-8 w-full max-w-md modal-enter relative">
-            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
-                <i class="fa-solid fa-xmark text-xl"></i>
-            </button>
-            
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
             <div class="text-center mb-6">
                 <h2 id="modal-title" class="text-2xl font-bold text-white mb-2">Welcome to Pipcrest FX</h2>
-                <p class="text-gray-400 text-sm">Trade the world's most liquid markets.</p>
             </div>
-
-            <!-- Toggle Tabs -->
             <div class="flex border-b border-pip-border mb-6">
                 <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 pb-3 text-sm font-bold tab-active transition">Sign In</button>
                 <button id="tab-signup" onclick="switchAuthTab('signup')" class="flex-1 pb-3 text-sm text-gray-400 hover:text-white transition">Create Account</button>
             </div>
-
-            <!-- Forms -->
             <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
                 <div id="username-field" class="hidden">
                     <label class="text-xs text-gray-500 mb-1 block">Username</label>
-                    <input type="text" id="auth-username" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent transition" placeholder="trader_joe">
+                    <input type="text" id="auth-username" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent transition text-white" placeholder="trader_joe">
                 </div>
                 <div>
                     <label class="text-xs text-gray-500 mb-1 block">Email Address</label>
-                    <input type="email" id="auth-email" required class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent transition" placeholder="you@example.com">
+                    <input type="email" id="auth-email" required class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent transition text-white" placeholder="you@example.com">
                 </div>
                 <div>
                     <label class="text-xs text-gray-500 mb-1 block">Password</label>
-                    <input type="password" id="auth-password" required minlength="6" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent transition" placeholder="••••••••">
+                    <input type="password" id="auth-password" required minlength="6" class="w-full bg-pip-dark border border-pip-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pip-accent transition text-white" placeholder="••••••••">
                 </div>
-                
-                <p id="auth-error" class="text-pip-red text-xs hidden"></p>
-                <p id="auth-success" class="text-pip-accent text-xs hidden"></p>
-
-                <button type="submit" id="auth-submit-btn" class="w-full bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition mt-4">
-                    Sign In
-                </button>
+                <p id="auth-error" class="text-pip-red text-xs hidden bg-pip-red bg-opacity-10 p-2 rounded"></p>
+                <p id="auth-success" class="text-pip-accent text-xs hidden bg-pip-accent bg-opacity-10 p-2 rounded"></p>
+                <button type="submit" id="auth-submit-btn" class="w-full bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition mt-4">Sign In</button>
             </form>
-            
-            <p class="text-center text-xs text-gray-500 mt-6">
-                By continuing, you agree to Pipcrest FX Terms of Service.
-            </p>
         </div>
     </div>
 
     <!-- Main Trading Interface -->
-    <div class="flex flex-col lg:flex-row h-[calc(100vh-140px)]">
-        <!-- Left Sidebar - Watchlist -->
+    <div class="flex flex-col lg:flex-row flex-1 h-[calc(100vh-120px)]">
+        
+        <!-- Left: Watchlist -->
         <div class="w-full lg:w-64 bg-pip-card border-r border-pip-border overflow-y-auto scrollbar-hide">
             <div class="p-4 border-b border-pip-border">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="font-bold text-sm">Watchlist</h3>
-                    <button class="text-pip-accent hover:text-white transition"><i class="fa-solid fa-plus text-xs"></i></button>
-                </div>
+                <h3 class="font-bold text-sm mb-3">Watchlist</h3>
                 <div class="relative">
-                    <input type="text" placeholder="Search pairs..." class="w-full bg-pip-dark border border-pip-border rounded px-3 py-2 text-sm focus:outline-none focus:border-pip-accent">
+                    <input type="text" placeholder="Search..." class="w-full bg-pip-dark border border-pip-border rounded px-3 py-2 text-sm focus:outline-none focus:border-pip-accent text-white">
                     <i class="fa-solid fa-search absolute right-3 top-2.5 text-gray-500 text-xs"></i>
                 </div>
             </div>
-            <div class="divide-y divide-pip-border" id="watchlist-container">
-                <!-- Populated by JS -->
-            </div>
+            <div class="divide-y divide-pip-border" id="watchlist-container"></div>
         </div>
 
-        <!-- Center - Chart -->
-        <div class="flex-1 flex flex-col">
-            <div class="bg-pip-card border-b border-pip-border p-4">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center space-x-4">
-                        <h2 class="text-2xl font-bold" id="currentPair">EUR/USD</h2>
-                        <span class="text-3xl font-bold price-up" id="currentPrice">1.0842</span>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <button class="px-3 py-1 bg-pip-accent text-pip-dark rounded text-xs font-bold">5m</button>
-                        <button class="px-3 py-1 bg-pip-dark rounded text-xs hover:bg-pip-border transition text-gray-400">1h</button>
-                        <button class="px-3 py-1 bg-pip-dark rounded text-xs hover:bg-pip-border transition text-gray-400">1D</button>
-                    </div>
+        <!-- Center: Chart -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <div class="bg-pip-card border-b border-pip-border p-4 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <h2 class="text-2xl font-bold" id="currentPair">EUR/USD</h2>
+                    <span class="text-3xl font-bold price-up" id="currentPrice">1.0842</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button class="px-3 py-1 bg-pip-accent text-pip-dark rounded text-xs font-bold">5m</button>
+                    <button class="px-3 py-1 bg-pip-dark rounded text-xs hover:bg-pip-border transition text-gray-400">1h</button>
+                    <button class="px-3 py-1 bg-pip-dark rounded text-xs hover:bg-pip-border transition text-gray-400">1D</button>
                 </div>
             </div>
             <div class="flex-1 bg-pip-card p-4 relative">
@@ -186,48 +145,57 @@
             </div>
         </div>
 
-        <!-- Right Sidebar - Trading Panel -->
-        <div class="w-full lg:w-80 bg-pip-card border-l border-pip-border overflow-y-auto scrollbar-hide p-4">
-            <div class="grid grid-cols-2 gap-2 mb-4">
-                <button class="bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition" onclick="setTradeType('BUY')">BUY</button>
-                <button class="bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition" onclick="setTradeType('SELL')">SELL</button>
+        <!-- Right: Trading Panel -->
+        <div class="w-full lg:w-80 bg-pip-card border-l border-pip-border overflow-y-auto scrollbar-hide flex flex-col">
+            <div class="flex border-b border-pip-border">
+                <button onclick="switchPanel('trade')" id="btn-panel-trade" class="flex-1 py-3 text-sm font-bold tab-active">Trade</button>
+                <button onclick="switchPanel('positions')" id="btn-panel-positions" class="flex-1 py-3 text-sm text-gray-400 hover:text-white transition">Positions</button>
             </div>
-            <div class="mb-4">
-                <label class="text-xs text-gray-500 mb-2 block">Amount (Lots)</label>
-                <input type="number" value="0.10" step="0.01" class="w-full bg-pip-dark border border-pip-border rounded px-3 py-2 text-sm focus:outline-none focus:border-pip-accent">
+
+            <!-- Trade Panel -->
+            <div id="panel-trade" class="p-4 flex-1">
+                <div class="grid grid-cols-2 gap-2 mb-4">
+                    <button id="btn-buy" class="bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition" onclick="setTradeType('BUY')">BUY</button>
+                    <button id="btn-sell" class="bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition" onclick="setTradeType('SELL')">SELL</button>
+                </div>
+                <div class="mb-4">
+                    <label class="text-xs text-gray-500 mb-2 block">Amount (Lots)</label>
+                    <input type="number" id="trade-amount" value="0.10" step="0.01" class="w-full bg-pip-dark border border-pip-border rounded px-3 py-3 text-sm focus:outline-none focus:border-pip-accent text-white">
+                </div>
+                <button id="execute-btn" onclick="executeTrade()" class="w-full bg-pip-green hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    Log In to Trade
+                </button>
             </div>
-            <button id="execute-trade-btn" onclick="executeTrade()" class="w-full bg-pip-green hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-                Log In to Trade
-            </button>
+
+            <!-- Positions Panel -->
+            <div id="panel-positions" class="p-4 flex-1 hidden overflow-y-auto">
+                <div id="positions-list" class="space-y-3">
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fa-solid fa-chart-pie text-3xl mb-2"></i>
+                        <p class="text-sm">No open positions</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     <script>
         // ==========================================
-        // 1. SUPABASE INITIALIZATION
+        // 1. SUPABASE SETUP
         // ==========================================
         const supabaseUrl = 'https://mkuququdqwntwtwwkwvi.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rdXF1cXVkcXdudHd0d3drd3ZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMjkxMDMsImV4cCI6MjExMjkwNTEwM30.dyeh1rG7MTXZFgjeAvgLvq8mAC0Os8z4XckBNDW0bkQ';
         const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
-
         let currentUser = null;
+        let currentTradeType = 'BUY';
 
         // ==========================================
-        // 2. AUTHENTICATION LOGIC
+        // 2. AUTHENTICATION
         // ==========================================
         let authMode = 'login';
 
-        function openAuthModal(mode) {
-            authMode = mode;
-            document.getElementById('auth-modal').classList.remove('hidden');
-            switchAuthTab(mode);
-        }
-
-        function closeAuthModal() {
-            document.getElementById('auth-modal').classList.add('hidden');
-            document.getElementById('auth-error').classList.add('hidden');
-            document.getElementById('auth-success').classList.add('hidden');
-        }
+        function openAuthModal(mode) { authMode = mode; document.getElementById('auth-modal').classList.remove('hidden'); switchAuthTab(mode); }
+        function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); document.getElementById('auth-error').classList.add('hidden'); document.getElementById('auth-success').classList.add('hidden'); }
 
         function switchAuthTab(mode) {
             authMode = mode;
@@ -235,27 +203,21 @@
             const signupTab = document.getElementById('tab-signup');
             const usernameField = document.getElementById('username-field');
             const submitBtn = document.getElementById('auth-submit-btn');
-            const modalTitle = document.getElementById('modal-title');
-
-            if (mode === 'login') {
-                loginTab.classList.add('tab-active', 'text-white');
-                loginTab.classList.remove('text-gray-400');
-                signupTab.classList.remove('tab-active', 'text-white');
-                signupTab.classList.add('text-gray-400');
-                usernameField.classList.add('hidden');
-                submitBtn.textContent = 'Sign In';
-                modalTitle.textContent = 'Welcome Back';
-            } else {
-                signupTab.classList.add('tab-active', 'text-white');
-                signupTab.classList.remove('text-gray-400');
-                loginTab.classList.remove('tab-active', 'text-white');
-                loginTab.classList.add('text-gray-400');
-                usernameField.classList.remove('hidden');
-                submitBtn.textContent = 'Create Account';
-                modalTitle.textContent = 'Start Trading Today';
-            }
+            
             document.getElementById('auth-error').classList.add('hidden');
             document.getElementById('auth-success').classList.add('hidden');
+
+            if (mode === 'login') {
+                loginTab.classList.add('tab-active', 'text-white'); loginTab.classList.remove('text-gray-400');
+                signupTab.classList.remove('tab-active', 'text-white'); signupTab.classList.add('text-gray-400');
+                usernameField.classList.add('hidden'); document.getElementById('auth-username').removeAttribute('required');
+                submitBtn.textContent = 'Sign In';
+            } else {
+                signupTab.classList.add('tab-active', 'text-white'); signupTab.classList.remove('text-gray-400');
+                loginTab.classList.remove('tab-active', 'text-white'); loginTab.classList.add('text-gray-400');
+                usernameField.classList.remove('hidden'); document.getElementById('auth-username').setAttribute('required', 'true');
+                submitBtn.textContent = 'Create Account';
+            }
         }
 
         async function handleAuth(e) {
@@ -264,33 +226,17 @@
             const password = document.getElementById('auth-password').value;
             const errorEl = document.getElementById('auth-error');
             const successEl = document.getElementById('auth-success');
-            
-            errorEl.classList.add('hidden');
-            successEl.classList.add('hidden');
+            errorEl.classList.add('hidden'); successEl.classList.add('hidden');
 
             if (authMode === 'signup') {
-                const username = document.getElementById('auth-username').value || 'Trader';
-                const { data, error } = await supabase.auth.signUp({
-                    email,
-                    password,
-                    options: { data: { username } }
-                });
-                if (error) {
-                    errorEl.textContent = error.message;
-                    errorEl.classList.remove('hidden');
-                } else {
-                    successEl.textContent = 'Account created! Check your email or log in.';
-                    successEl.classList.remove('hidden');
-                    setTimeout(() => switchAuthTab('login'), 1500);
-                }
+                const username = document.getElementById('auth-username').value.trim() || 'Trader';
+                const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username } } });
+                if (error) { errorEl.textContent = error.message; errorEl.classList.remove('hidden'); } 
+                else { successEl.textContent = 'Account created! Redirecting...'; successEl.classList.remove('hidden'); setTimeout(() => { closeAuthModal(); window.location.reload(); }, 1500); }
             } else {
                 const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-                if (error) {
-                    errorEl.textContent = error.message;
-                    errorEl.classList.remove('hidden');
-                } else {
-                    closeAuthModal();
-                }
+                if (error) { errorEl.textContent = error.message; errorEl.classList.remove('hidden'); } 
+                else { closeAuthModal(); }
             }
         }
 
@@ -299,54 +245,130 @@
             window.location.reload();
         }
 
-        // Listen for auth state changes
         supabase.auth.onAuthStateChange(async (event, session) => {
             if (session) {
                 currentUser = session.user;
                 document.getElementById('auth-buttons').classList.add('hidden');
                 document.getElementById('user-menu').classList.remove('hidden');
-                document.getElementById('execute-trade-btn').disabled = false;
-                document.getElementById('execute-trade-btn').textContent = 'BUY / LONG';
-                document.getElementById('execute-trade-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                document.getElementById('execute-btn').disabled = false;
+                document.getElementById('execute-btn').textContent = currentTradeType === 'BUY' ? 'BUY / LONG' : 'SELL / SHORT';
                 
-                // Fetch profile data
-                const { data, error } = await supabase
-                    .from('profiles')
-                    .select('username, balance')
-                    .eq('id', currentUser.id)
-                    .single();
-                
+                const { data } = await supabase.from('profiles').select('username, balance').eq('id', currentUser.id).single();
                 if (data) {
                     document.getElementById('user-display').textContent = data.username || currentUser.email;
                     document.getElementById('user-avatar').textContent = (data.username || 'U')[0].toUpperCase();
                     document.getElementById('user-balance').textContent = '$' + parseFloat(data.balance).toFixed(2);
                 }
+                loadPositions();
             } else {
                 currentUser = null;
                 document.getElementById('auth-buttons').classList.remove('hidden');
                 document.getElementById('user-menu').classList.add('hidden');
-                document.getElementById('execute-trade-btn').disabled = true;
-                document.getElementById('execute-trade-btn').textContent = 'Log In to Trade';
-                document.getElementById('execute-trade-btn').classList.add('opacity-50', 'cursor-not-allowed');
-            }
-        });
-
-        // Check initial session
-        supabase.auth.getSession().then(({ data: { session } }) => {
-            if (session) {
-                // Trigger the onAuthStateChange manually for initial load
-                supabase.auth.onAuthStateChange((event, session) => {}); 
+                document.getElementById('execute-btn').disabled = true;
+                document.getElementById('execute-btn').textContent = 'Log In to Trade';
+                document.getElementById('positions-list').innerHTML = '<div class="text-center py-8 text-gray-500"><i class="fa-solid fa-chart-pie text-3xl mb-2"></i><p class="text-sm">Log in to view positions</p></div>';
             }
         });
 
         // ==========================================
-        // 3. TRADING UI LOGIC
+        // 3. TRADING LOGIC
+        // ==========================================
+        async function executeTrade() {
+            if (!currentUser) { openAuthModal('login'); return; }
+            
+            const pair = document.getElementById('currentPair').innerText;
+            const price = parseFloat(document.getElementById('currentPrice').innerText);
+            const amount = parseFloat(document.getElementById('trade-amount').value) || 0.1;
+            const btn = document.getElementById('execute-btn');
+            
+            btn.textContent = 'Executing...'; btn.disabled = true;
+
+            const { data, error } = await supabase.from('trades').insert([{
+                user_id: currentUser.id, pair: pair, type: currentTradeType,
+                entry_price: price, amount: amount, status: 'OPEN', pnl: 0
+            }]);
+
+            if (error) {
+                alert('Trade failed: ' + error.message);
+            } else {
+                alert(`✅ ${currentTradeType} order executed: ${amount} lots of ${pair} at ${price}`);
+                switchPanel('positions');
+                loadPositions();
+            }
+            
+            btn.textContent = currentTradeType === 'BUY' ? 'BUY / LONG' : 'SELL / SHORT'; btn.disabled = false;
+        }
+
+        async function loadPositions() {
+            if (!currentUser) return;
+            const { data, error } = await supabase.from('trades').select('*').eq('user_id', currentUser.id).eq('status', 'OPEN').order('opened_at', { ascending: false });
+            
+            const container = document.getElementById('positions-list');
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500"><i class="fa-solid fa-chart-pie text-3xl mb-2"></i><p class="text-sm">No open positions</p></div>';
+                return;
+            }
+
+            container.innerHTML = data.map(trade => `
+                <div class="bg-pip-dark border border-pip-border rounded-lg p-3">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold text-sm">${trade.pair}</span>
+                        <span class="text-xs px-2 py-1 rounded ${trade.type === 'BUY' ? 'bg-pip-green bg-opacity-20 text-pip-green' : 'bg-pip-red bg-opacity-20 text-pip-red'}">${trade.type}</span>
+                    </div>
+                    <div class="grid grid-cols-3 text-xs text-gray-400 mb-2">
+                        <div><p>Size</p><p class="text-white font-mono">${trade.amount} lots</p></div>
+                        <div><p>Entry</p><p class="text-white font-mono">${trade.entry_price}</p></div>
+                        <div><p>PnL</p><p class="text-white font-mono">$${trade.pnl.toFixed(2)}</p></div>
+                    </div>
+                    <button onclick="closePosition('${trade.id}')" class="w-full bg-pip-border hover:bg-pip-red hover:text-white text-xs py-2 rounded transition">Close Position</button>
+                </div>
+            `).join('');
+        }
+
+        async function closePosition(tradeId) {
+            if (!confirm('Close this position?')) return;
+            const { error } = await supabase.from('trades').update({ status: 'CLOSED', closed_at: new Date().toISOString() }).eq('id', tradeId);
+            if (!error) loadPositions();
+        }
+
+        function setTradeType(type) {
+            currentTradeType = type;
+            const btnBuy = document.getElementById('btn-buy');
+            const btnSell = document.getElementById('btn-sell');
+            const execBtn = document.getElementById('execute-btn');
+            
+            if (type === 'BUY') {
+                btnBuy.className = 'bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition';
+                btnSell.className = 'bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition';
+                if (currentUser) execBtn.textContent = 'BUY / LONG';
+                execBtn.className = 'w-full bg-pip-green hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed';
+            } else {
+                btnSell.className = 'bg-pip-red hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition';
+                btnBuy.className = 'bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition';
+                if (currentUser) execBtn.textContent = 'SELL / SHORT';
+                execBtn.className = 'w-full bg-pip-red hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed';
+            }
+        }
+
+        function switchPanel(panel) {
+            document.getElementById('panel-trade').classList.add('hidden');
+            document.getElementById('panel-positions').classList.add('hidden');
+            document.getElementById('btn-panel-trade').classList.remove('tab-active'); document.getElementById('btn-panel-trade').classList.add('text-gray-400');
+            document.getElementById('btn-panel-positions').classList.remove('tab-active'); document.getElementById('btn-panel-positions').classList.add('text-gray-400');
+            
+            document.getElementById(`panel-${panel}`).classList.remove('hidden');
+            document.getElementById(`btn-panel-${panel}`).classList.add('tab-active');
+            document.getElementById(`btn-panel-${panel}`).classList.remove('text-gray-400');
+        }
+
+        // ==========================================
+        // 4. UI INITIALIZATION
         // ==========================================
         const pairs = [
             { pair: 'EUR/USD', name: 'Euro / US Dollar', price: 1.0842, change: 0.15 },
             { pair: 'GBP/USD', name: 'British Pound / US Dollar', price: 1.2631, change: -0.08 },
             { pair: 'USD/JPY', name: 'US Dollar / Japanese Yen', price: 149.52, change: 0.22 },
-            { pair: 'AUD/USD', name: 'Australian Dollar / US Dollar', price: 0.6543, change: -0.12 },
+            { pair: 'XAU/USD', name: 'Gold / US Dollar', price: 2035.40, change: 0.45 },
         ];
 
         const watchlistContainer = document.getElementById('watchlist-container');
@@ -356,14 +378,8 @@
             watchlistContainer.innerHTML += `
                 <div class="p-3 hover:bg-pip-dark cursor-pointer transition" onclick="selectPair('${p.pair}', ${p.price})">
                     <div class="flex items-center justify-between">
-                        <div>
-                            <p class="font-bold text-sm">${p.pair}</p>
-                            <p class="text-xs text-gray-500">${p.name}</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="font-bold text-sm">${p.price.toFixed(p.price > 10 ? 2 : 4)}</p>
-                            <p class="text-xs ${changeClass}">${sign}${p.change}%</p>
-                        </div>
+                        <div><p class="font-bold text-sm">${p.pair}</p><p class="text-xs text-gray-500">${p.name}</p></div>
+                        <div class="text-right"><p class="font-bold text-sm">${p.price.toFixed(p.price > 10 ? 2 : 4)}</p><p class="text-xs ${changeClass}">${sign}${p.change}%</p></div>
                     </div>
                 </div>
             `;
@@ -372,79 +388,41 @@
         function selectPair(pair, price) {
             document.getElementById('currentPair').textContent = pair;
             document.getElementById('currentPrice').textContent = price.toFixed(price > 10 ? 2 : 4);
-            // Reset chart data for visual effect
             tradingChart.data.datasets[0].label = pair;
-            tradingChart.data.datasets[0].data = Array.from({length: 50}, () => price - 0.005 + Math.random() * 0.01);
+            tradingChart.data.datasets[0].data = Array.from({length: 50}, () => price - (price * 0.001) + Math.random() * (price * 0.002));
             tradingChart.update();
         }
 
-        function setTradeType(type) {
-            const buttons = document.querySelectorAll('.grid.grid-cols-2 button');
-            buttons.forEach(btn => {
-                btn.className = 'bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition';
-            });
-            const activeBtn = type === 'BUY' ? buttons[0] : buttons[1];
-            activeBtn.className = type === 'BUY' 
-                ? 'bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition'
-                : 'bg-pip-red hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition';
-        }
-
-        function executeTrade() {
-            if (!currentUser) {
-                openAuthModal('login');
-                return;
-            }
-            alert('Trade execution logic will be connected to Supabase in the next step!');
-        }
-
-        // ==========================================
-        // 4. CHART INITIALIZATION
-        // ==========================================
+        // Chart
         const ctx = document.getElementById('tradingChart').getContext('2d');
         const tradingChart = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: Array.from({length: 50}, (_, i) => i),
                 datasets: [{
-                    label: 'EUR/USD',
-                    data: Array.from({length: 50}, () => 1.0800 + Math.random() * 0.01),
-                    borderColor: '#00d4aa',
-                    backgroundColor: 'rgba(0, 212, 170, 0.1)',
-                    borderWidth: 2,
-                    fill: true,
-                    tension: 0.4,
-                    pointRadius: 0
+                    label: 'EUR/USD', data: Array.from({length: 50}, () => 1.0800 + Math.random() * 0.01),
+                    borderColor: '#00d4aa', backgroundColor: 'rgba(0, 212, 170, 0.1)', borderWidth: 2, fill: true, tension: 0.4, pointRadius: 0
                 }]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { display: false, grid: { display: false } },
-                    y: { 
-                        position: 'right',
-                        grid: { color: 'rgba(30, 35, 48, 0.5)' },
-                        ticks: { color: '#64748b' }
-                    }
-                },
+                responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                scales: { x: { display: false, grid: { display: false } }, y: { position: 'right', grid: { color: 'rgba(30, 35, 48, 0.5)' }, ticks: { color: '#64748b' } } },
                 interaction: { intersect: false, mode: 'index' }
             }
         });
 
-        // Simulate live price updates
+        // Live Price Simulation
         setInterval(() => {
             const priceEl = document.getElementById('currentPrice');
             let currentPrice = parseFloat(priceEl.textContent);
-            let change = (Math.random() - 0.5) * 0.001;
+            let change = (Math.random() - 0.5) * (currentPrice * 0.0005);
             let newPrice = currentPrice + change;
             priceEl.textContent = newPrice.toFixed(newPrice > 10 ? 2 : 4);
             priceEl.className = `text-3xl font-bold ${change >= 0 ? 'price-up' : 'price-down'}`;
-            
             tradingChart.data.datasets[0].data.shift();
             tradingChart.data.datasets[0].data.push(newPrice);
             tradingChart.update('none');
-        }, 2000);
+        }, 1500);
     </script>
 </body>
 </html>
