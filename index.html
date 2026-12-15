@@ -20,6 +20,7 @@
                         'pip-accent': '#00d4aa',
                         'pip-red': '#ff4757',
                         'pip-green': '#00d4aa',
+                        'pip-blue': '#3b82f6',
                     }
                 }
             }
@@ -34,17 +35,59 @@
         .tab-active { border-bottom: 2px solid #00d4aa; color: #00d4aa; }
         .modal-enter { animation: modalFadeIn 0.2s ease-out forwards; }
         @keyframes modalFadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        
+        /* Interactive hover effects */
+        .hover-lift { transition: all 0.2s ease; }
+        .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0, 212, 170, 0.15); }
+        
+        /* Clickable order book rows */
+        .order-row { transition: all 0.15s ease; cursor: pointer; }
+        .order-row:hover { background: rgba(30, 35, 48, 0.8); transform: scale(1.01); }
+        .order-row:active { transform: scale(0.99); }
+        
+        /* Watchlist items */
+        .watchlist-item { transition: all 0.2s ease; }
+        .watchlist-item:hover { background: rgba(0, 212, 170, 0.05); border-left: 3px solid #00d4aa; }
+        .watchlist-item:active { transform: scale(0.98); }
+        
+        /* Button animations */
+        .btn-pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(0, 212, 170, 0); } }
+        
+        /* Price flash animation */
+        .flash-green { animation: flashGreen 0.5s ease; }
+        .flash-red { animation: flashRed 0.5s ease; }
+        @keyframes flashGreen { 0%, 100% { background: transparent; } 50% { background: rgba(0, 212, 170, 0.2); } }
+        @keyframes flashRed { 0%, 100% { background: transparent; } 50% { background: rgba(255, 71, 87, 0.2); } }
+        
+        /* Gradient borders */
+        .gradient-border { position: relative; }
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            padding: 1px;
+            background: linear-gradient(135deg, #00d4aa, #3b82f6);
+            border-radius: inherit;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+        }
     </style>
 </head>
 <body class="min-h-screen overflow-x-hidden flex flex-col">
 
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed top-20 right-4 z-[100] space-y-2 pointer-events-none"></div>
+
     <!-- Top Ticker -->
     <div class="bg-pip-card border-b border-pip-border overflow-hidden">
-        <div class="flex items-center space-x-8 px-4 py-2 text-sm whitespace-nowrap">
+        <div class="flex items-center space-x-8 px-4 py-2 text-sm whitespace-nowrap animate-scroll">
             <div class="flex items-center space-x-2"><span class="text-gray-400">EUR/USD</span><span class="font-bold">1.0842</span><span class="price-up text-xs">+0.15%</span></div>
             <div class="flex items-center space-x-2"><span class="text-gray-400">GBP/USD</span><span class="font-bold">1.2631</span><span class="price-down text-xs">-0.08%</span></div>
             <div class="flex items-center space-x-2"><span class="text-gray-400">USD/JPY</span><span class="font-bold">149.52</span><span class="price-up text-xs">+0.22%</span></div>
             <div class="flex items-center space-x-2"><span class="text-gray-400">XAU/USD</span><span class="font-bold">2035.40</span><span class="price-up text-xs">+0.45%</span></div>
+            <div class="flex items-center space-x-2"><span class="text-gray-400">BTC/USD</span><span class="font-bold">43,250</span><span class="price-up text-xs">+1.2%</span></div>
         </div>
     </div>
 
@@ -53,27 +96,32 @@
         <div class="px-4 py-3">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-8">
-                    <div class="flex items-center cursor-pointer" onclick="window.location.reload()">
+                    <div class="flex items-center cursor-pointer hover-lift" onclick="window.location.href='dashboard.html'">
                         <i class="fa-solid fa-chart-line text-pip-accent text-2xl mr-2"></i>
                         <span class="text-xl font-bold">Pipcrest <span class="text-pip-accent">FX</span></span>
+                    </div>
+                    <div class="hidden lg:flex items-center space-x-1">
+                        <a href="dashboard.html" class="px-4 py-2 text-sm text-gray-400 hover:text-white hover:bg-pip-dark rounded-lg transition">Dashboard</a>
+                        <a href="#" class="px-4 py-2 text-sm text-white bg-pip-dark rounded-lg">Trading</a>
+                        <a href="dashboard.html" class="px-4 py-2 text-sm text-gray-400 hover:text-white hover:bg-pip-dark rounded-lg transition">Investments</a>
                     </div>
                 </div>
                 <div class="flex items-center space-x-4">
                     <!-- Logged Out -->
                     <div id="auth-buttons" class="flex items-center space-x-3">
-                        <button onclick="openAuthModal('login')" class="text-gray-300 hover:text-white transition text-sm font-medium">Log In</button>
-                        <button onclick="openAuthModal('signup')" class="bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-2 px-4 rounded-lg transition text-sm">Open Account</button>
+                        <button onclick="openAuthModal('login')" class="text-gray-300 hover:text-white transition text-sm font-medium hover-lift px-3 py-2 rounded-lg hover:bg-pip-dark">Log In</button>
+                        <button onclick="openAuthModal('signup')" class="bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-2 px-4 rounded-lg transition text-sm hover-lift">Open Account</button>
                     </div>
                     <!-- Logged In -->
                     <div id="user-menu" class="hidden flex items-center space-x-4">
-                        <div class="flex items-center space-x-2 bg-pip-card px-3 py-2 rounded-lg border border-pip-border">
+                        <button onclick="window.location.href='dashboard.html'" class="flex items-center space-x-2 bg-pip-card px-3 py-2 rounded-lg border border-pip-border hover:border-pip-accent transition hover-lift">
                             <i class="fa-solid fa-wallet text-pip-accent"></i>
                             <span id="user-balance" class="text-sm font-bold">$10,000.00</span>
-                        </div>
+                        </button>
                         <div class="flex items-center space-x-2">
-                            <div class="w-8 h-8 rounded-full bg-pip-accent flex items-center justify-center text-pip-dark font-bold" id="user-avatar">U</div>
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-pip-accent to-blue-500 flex items-center justify-center text-white font-bold" id="user-avatar">U</div>
                             <span id="user-display" class="text-sm font-medium hidden md:block">User</span>
-                            <button onclick="handleLogout()" class="text-gray-400 hover:text-pip-red transition ml-2" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+                            <button onclick="handleLogout()" class="text-gray-400 hover:text-pip-red transition ml-2 hover-lift p-2 rounded-lg hover:bg-pip-dark" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
                         </div>
                     </div>
                 </div>
@@ -84,7 +132,7 @@
     <!-- AUTH MODAL -->
     <div id="auth-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm">
         <div class="glass border border-pip-border rounded-xl p-8 w-full max-w-md modal-enter relative">
-            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white hover-lift"><i class="fa-solid fa-xmark text-xl"></i></button>
             <div class="text-center mb-6">
                 <h2 id="modal-title" class="text-2xl font-bold text-white mb-2">Welcome to Pipcrest FX</h2>
             </div>
@@ -107,8 +155,26 @@
                 </div>
                 <p id="auth-error" class="text-pip-red text-xs hidden bg-pip-red bg-opacity-10 p-2 rounded"></p>
                 <p id="auth-success" class="text-pip-accent text-xs hidden bg-pip-accent bg-opacity-10 p-2 rounded"></p>
-                <button type="submit" id="auth-submit-btn" class="w-full bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition mt-4">Sign In</button>
+                <button type="submit" id="auth-submit-btn" class="w-full bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition mt-4 hover-lift">Sign In</button>
             </form>
+        </div>
+    </div>
+
+    <!-- TRADE CONFIRMATION MODAL -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm">
+        <div class="glass border border-pip-border rounded-xl p-8 w-full max-w-md modal-enter relative">
+            <button onclick="closeConfirmModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h2 class="text-2xl font-bold mb-4">Confirm Trade</h2>
+            <div class="bg-pip-dark border border-pip-border rounded-lg p-4 mb-4 space-y-3">
+                <div class="flex justify-between"><span class="text-gray-400">Pair</span><span class="font-bold" id="confirm-pair">EUR/USD</span></div>
+                <div class="flex justify-between"><span class="text-gray-400">Type</span><span class="font-bold" id="confirm-type">BUY</span></div>
+                <div class="flex justify-between"><span class="text-gray-400">Amount</span><span class="font-bold" id="confirm-amount">0.10 lots</span></div>
+                <div class="flex justify-between"><span class="text-gray-400">Entry Price</span><span class="font-bold" id="confirm-price">1.0842</span></div>
+            </div>
+            <div class="flex space-x-3">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-pip-dark hover:bg-pip-border text-white font-bold py-3 rounded-lg transition">Cancel</button>
+                <button onclick="confirmTrade()" class="flex-1 bg-pip-accent hover:bg-opacity-90 text-pip-dark font-bold py-3 rounded-lg transition">Confirm</button>
+            </div>
         </div>
     </div>
 
@@ -116,32 +182,76 @@
     <div class="flex flex-col lg:flex-row flex-1 h-[calc(100vh-120px)]">
         
         <!-- Left: Watchlist -->
-        <div class="w-full lg:w-64 bg-pip-card border-r border-pip-border overflow-y-auto scrollbar-hide">
+        <div class="w-full lg:w-72 bg-pip-card border-r border-pip-border overflow-y-auto scrollbar-hide">
             <div class="p-4 border-b border-pip-border">
-                <h3 class="font-bold text-sm mb-3">Watchlist</h3>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-star text-pip-gold mr-2"></i>
+                        Watchlist
+                    </h3>
+                    <button class="text-pip-accent hover:text-white transition hover-lift p-2 rounded-lg hover:bg-pip-dark">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>
                 <div class="relative">
-                    <input type="text" placeholder="Search..." class="w-full bg-pip-dark border border-pip-border rounded px-3 py-2 text-sm focus:outline-none focus:border-pip-accent text-white">
-                    <i class="fa-solid fa-search absolute right-3 top-2.5 text-gray-500 text-xs"></i>
+                    <input type="text" placeholder="Search pairs..." class="w-full bg-pip-dark border border-pip-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pip-accent text-white pl-9">
+                    <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-500 text-xs"></i>
                 </div>
             </div>
             <div class="divide-y divide-pip-border" id="watchlist-container"></div>
         </div>
 
-        <!-- Center: Chart -->
+        <!-- Center: Chart & Order Book -->
         <div class="flex-1 flex flex-col min-w-0">
             <div class="bg-pip-card border-b border-pip-border p-4 flex items-center justify-between">
                 <div class="flex items-center space-x-4">
                     <h2 class="text-2xl font-bold" id="currentPair">EUR/USD</h2>
                     <span class="text-3xl font-bold price-up" id="currentPrice">1.0842</span>
+                    <span class="text-sm price-up" id="priceChange">+0.0016 (+0.15%)</span>
                 </div>
                 <div class="flex items-center space-x-2">
-                    <button class="px-3 py-1 bg-pip-accent text-pip-dark rounded text-xs font-bold">5m</button>
-                    <button class="px-3 py-1 bg-pip-dark rounded text-xs hover:bg-pip-border transition text-gray-400">1h</button>
-                    <button class="px-3 py-1 bg-pip-dark rounded text-xs hover:bg-pip-border transition text-gray-400">1D</button>
+                    <button class="px-3 py-1 bg-pip-accent text-pip-dark rounded text-xs font-bold hover-lift">5m</button>
+                    <button class="px-3 py-1 bg-pip-dark rounded text-xs hover:bg-pip-border transition text-gray-400 hover-lift">1h</button>
+                    <button class="px-3 py-1 bg-pip-dark rounded text-xs hover:bg-pip-border transition text-gray-400 hover-lift">1D</button>
                 </div>
             </div>
             <div class="flex-1 bg-pip-card p-4 relative">
                 <canvas id="tradingChart"></canvas>
+            </div>
+            
+            <!-- Order Book -->
+            <div class="bg-pip-card border-t border-pip-border p-4 h-64 overflow-y-auto scrollbar-hide">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-book text-pip-blue mr-2"></i>
+                        Order Book
+                    </h3>
+                    <div class="flex items-center space-x-2">
+                        <button class="text-xs text-gray-400 hover:text-white hover-lift px-2 py-1 rounded hover:bg-pip-dark">0.01</button>
+                        <button class="text-xs text-pip-accent font-bold hover-lift px-2 py-1 rounded bg-pip-dark">0.1</button>
+                        <button class="text-xs text-gray-400 hover:text-white hover-lift px-2 py-1 rounded hover:bg-pip-dark">1</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Bids -->
+                    <div>
+                        <div class="grid grid-cols-3 text-xs text-gray-500 mb-2 px-2">
+                            <span>Price</span>
+                            <span class="text-right">Amount</span>
+                            <span class="text-right">Total</span>
+                        </div>
+                        <div class="space-y-1" id="bids-container"></div>
+                    </div>
+                    <!-- Asks -->
+                    <div>
+                        <div class="grid grid-cols-3 text-xs text-gray-500 mb-2 px-2">
+                            <span>Price</span>
+                            <span class="text-right">Amount</span>
+                            <span class="text-right">Total</span>
+                        </div>
+                        <div class="space-y-1" id="asks-container"></div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -156,15 +266,46 @@
             <!-- Trade Panel -->
             <div id="panel-trade" class="p-4 flex-1">
                 <div class="grid grid-cols-2 gap-2 mb-4">
-                    <button id="btn-buy" class="bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition" onclick="setTradeType('BUY')">BUY</button>
-                    <button id="btn-sell" class="bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition" onclick="setTradeType('SELL')">SELL</button>
+                    <button id="btn-buy" class="bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition hover-lift btn-pulse" onclick="setTradeType('BUY')">
+                        <i class="fa-solid fa-arrow-trend-up mr-2"></i>BUY
+                    </button>
+                    <button id="btn-sell" class="bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition hover-lift" onclick="setTradeType('SELL')">
+                        <i class="fa-solid fa-arrow-trend-down mr-2"></i>SELL
+                    </button>
                 </div>
+                
                 <div class="mb-4">
                     <label class="text-xs text-gray-500 mb-2 block">Amount (Lots)</label>
-                    <input type="number" id="trade-amount" value="0.10" step="0.01" class="w-full bg-pip-dark border border-pip-border rounded px-3 py-3 text-sm focus:outline-none focus:border-pip-accent text-white">
+                    <div class="relative">
+                        <input type="number" id="trade-amount" value="0.10" step="0.01" class="w-full bg-pip-dark border border-pip-border rounded-lg px-3 py-3 text-sm focus:outline-none focus:border-pip-accent text-white">
+                        <span class="absolute right-3 top-3 text-xs text-gray-500">LOT</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 mt-2">
+                        <button onclick="setAmount(0.01)" class="bg-pip-dark hover:bg-pip-border text-xs py-2 rounded transition hover-lift">0.01</button>
+                        <button onclick="setAmount(0.1)" class="bg-pip-dark hover:bg-pip-border text-xs py-2 rounded transition hover-lift">0.1</button>
+                        <button onclick="setAmount(1.0)" class="bg-pip-dark hover:bg-pip-border text-xs py-2 rounded transition hover-lift">1.0</button>
+                        <button onclick="setAmount(10.0)" class="bg-pip-dark hover:bg-pip-border text-xs py-2 rounded transition hover-lift">10.0</button>
+                    </div>
                 </div>
-                <button id="execute-btn" onclick="executeTrade()" class="w-full bg-pip-green hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-                    Log In to Trade
+
+                <div class="grid grid-cols-2 gap-2 mb-4">
+                    <div>
+                        <label class="text-xs text-gray-500 mb-2 block">Stop Loss</label>
+                        <input type="number" id="trade-sl" step="0.0001" placeholder="Optional" class="w-full bg-pip-dark border border-pip-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pip-red text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 mb-2 block">Take Profit</label>
+                        <input type="number" id="trade-tp" step="0.0001" placeholder="Optional" class="w-full bg-pip-dark border border-pip-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pip-accent text-white">
+                    </div>
+                </div>
+
+                <div class="bg-pip-dark border border-pip-border rounded-lg p-3 mb-4 space-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-gray-500">Available Balance</span><span class="font-bold">$10,000.00</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Required Margin</span><span class="font-bold">$10.84</span></div>
+                </div>
+
+                <button id="execute-btn" onclick="openConfirmModal()" class="w-full bg-pip-green hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed hover-lift" disabled>
+                    <i class="fa-solid fa-bolt mr-2"></i>Log In to Trade
                 </button>
             </div>
 
@@ -189,14 +330,30 @@
         const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
         let currentUser = null;
         let currentTradeType = 'BUY';
+        let pendingTrade = null;
 
         // ==========================================
-        // 2. AUTHENTICATION
+        // 2. TOAST SYSTEM
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'border-pip-accent bg-pip-accent bg-opacity-10', error: 'border-pip-red bg-pip-red bg-opacity-10', info: 'border-blue-500 bg-blue-500 bg-opacity-10' };
+            const icons = { success: 'fa-circle-check text-pip-accent', error: 'fa-circle-xmark text-pip-red', info: 'fa-circle-info text-blue-500' };
+            toast.className = `pointer-events-auto glass border ${colors[type]} rounded-lg p-4 min-w-[300px] flex items-start space-x-3`;
+            toast.style.animation = 'slideIn 0.3s ease-out';
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} mt-0.5"></i><div class="flex-1"><p class="text-sm font-medium">${message}</p></div><button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xs"></i></button>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        // ==========================================
+        // 3. AUTHENTICATION
         // ==========================================
         let authMode = 'login';
 
         function openAuthModal(mode) { authMode = mode; document.getElementById('auth-modal').classList.remove('hidden'); switchAuthTab(mode); }
-        function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); document.getElementById('auth-error').classList.add('hidden'); document.getElementById('auth-success').classList.add('hidden'); }
+        function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
 
         function switchAuthTab(mode) {
             authMode = mode;
@@ -226,24 +383,24 @@
             const email = document.getElementById('auth-email').value;
             const password = document.getElementById('auth-password').value;
             const errorEl = document.getElementById('auth-error');
-            const successEl = document.getElementById('auth-success');
-            errorEl.classList.add('hidden'); successEl.classList.add('hidden');
+            errorEl.classList.add('hidden');
 
             if (authMode === 'signup') {
                 const username = document.getElementById('auth-username').value.trim() || 'Trader';
-                const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username } } });
+                const { error } = await supabase.auth.signUp({ email, password, options: { data: { username } } });
                 if (error) { errorEl.textContent = error.message; errorEl.classList.remove('hidden'); } 
-                else { successEl.textContent = 'Account created! Redirecting...'; successEl.classList.remove('hidden'); setTimeout(() => { closeAuthModal(); window.location.reload(); }, 1500); }
+                else { showToast('Account created! Welcome to Pipcrest FX', 'success'); closeAuthModal(); }
             } else {
-                const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+                const { error } = await supabase.auth.signInWithPassword({ email, password });
                 if (error) { errorEl.textContent = error.message; errorEl.classList.remove('hidden'); } 
-                else { closeAuthModal(); }
+                else { showToast('Welcome back!', 'success'); closeAuthModal(); }
             }
         }
 
         async function handleLogout() {
             await supabase.auth.signOut();
-            window.location.reload();
+            showToast('Logged out successfully', 'info');
+            setTimeout(() => window.location.reload(), 500);
         }
 
         supabase.auth.onAuthStateChange(async (event, session) => {
@@ -252,7 +409,7 @@
                 document.getElementById('auth-buttons').classList.add('hidden');
                 document.getElementById('user-menu').classList.remove('hidden');
                 document.getElementById('execute-btn').disabled = false;
-                document.getElementById('execute-btn').textContent = currentTradeType === 'BUY' ? 'BUY / LONG' : 'SELL / SHORT';
+                document.getElementById('execute-btn').innerHTML = '<i class="fa-solid fa-bolt mr-2"></i>' + (currentTradeType === 'BUY' ? 'BUY / LONG' : 'SELL / SHORT');
                 
                 await refreshUserProfile();
                 loadPositions();
@@ -262,7 +419,7 @@
                 document.getElementById('auth-buttons').classList.remove('hidden');
                 document.getElementById('user-menu').classList.add('hidden');
                 document.getElementById('execute-btn').disabled = true;
-                document.getElementById('execute-btn').textContent = 'Log In to Trade';
+                document.getElementById('execute-btn').innerHTML = '<i class="fa-solid fa-lock mr-2"></i>Log In to Trade';
                 document.getElementById('positions-list').innerHTML = '<div class="text-center py-8 text-gray-500"><p class="text-sm">Log in to view positions</p></div>';
                 document.getElementById('history-list').innerHTML = '<div class="text-center py-8 text-gray-500"><p class="text-sm">Log in to view history</p></div>';
             }
@@ -274,48 +431,115 @@
             if (data) {
                 document.getElementById('user-display').textContent = data.username || currentUser.email;
                 document.getElementById('user-avatar').textContent = (data.username || 'U')[0].toUpperCase();
-                document.getElementById('user-balance').textContent = '$' + parseFloat(data.balance).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                const balanceStr = '$' + parseFloat(data.balance).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                document.getElementById('user-balance').textContent = balanceStr;
             }
         }
 
         // ==========================================
-        // 3. TRADING & PNL LOGIC
+        // 4. ORDER BOOK
         // ==========================================
-        // Standard Forex Math: 1 Lot = 100,000 units. 
-        // If price moves 0.0001 (1 pip), 1 lot = $10. Multiplier = 100,000.
-        function calculatePnl(entryPrice, currentPrice, amount, type) {
-            let diff = type === 'BUY' ? (currentPrice - entryPrice) : (entryPrice - currentPrice);
-            return diff * amount * 100000; 
+        function generateOrderBook() {
+            const currentPrice = parseFloat(document.getElementById('currentPrice').textContent);
+            const bidsContainer = document.getElementById('bids-container');
+            const asksContainer = document.getElementById('asks-container');
+            
+            let bidsHTML = '';
+            let asksHTML = '';
+            
+            for (let i = 0; i < 8; i++) {
+                const bidPrice = (currentPrice - (i + 1) * 0.0001).toFixed(4);
+                const askPrice = (currentPrice + (i + 1) * 0.0001).toFixed(4);
+                const bidAmount = (Math.random() * 10 + 1).toFixed(2);
+                const askAmount = (Math.random() * 10 + 1).toFixed(2);
+                const bidTotal = (bidPrice * bidAmount).toFixed(2);
+                const askTotal = (askPrice * askAmount).toFixed(2);
+                
+                bidsHTML += `<div class="order-row grid grid-cols-3 text-xs p-2 rounded" onclick="fillPrice(${bidPrice})">
+                    <span class="price-up font-mono">${bidPrice}</span>
+                    <span class="text-right font-mono">${bidAmount}</span>
+                    <span class="text-right font-mono text-gray-400">${bidTotal}</span>
+                </div>`;
+                
+                asksHTML += `<div class="order-row grid grid-cols-3 text-xs p-2 rounded" onclick="fillPrice(${askPrice})">
+                    <span class="price-down font-mono">${askPrice}</span>
+                    <span class="text-right font-mono">${askAmount}</span>
+                    <span class="text-right font-mono text-gray-400">${askTotal}</span>
+                </div>`;
+            }
+            
+            bidsContainer.innerHTML = bidsHTML;
+            asksContainer.innerHTML = asksHTML;
         }
 
-        async function executeTrade() {
+        function fillPrice(price) {
+            showToast(`Price ${price} selected`, 'info');
+            // You can use this to auto-fill a limit order form if you add one
+        }
+
+        // ==========================================
+        // 5. TRADING LOGIC
+        // ==========================================
+        function setAmount(amount) {
+            document.getElementById('trade-amount').value = amount;
+        }
+
+        function openConfirmModal() {
             if (!currentUser) { openAuthModal('login'); return; }
             
             const pair = document.getElementById('currentPair').innerText;
             const price = parseFloat(document.getElementById('currentPrice').innerText);
             const amount = parseFloat(document.getElementById('trade-amount').value) || 0.1;
-            const btn = document.getElementById('execute-btn');
             
-            btn.textContent = 'Executing...'; btn.disabled = true;
+            pendingTrade = { pair, price, amount, type: currentTradeType };
+            
+            document.getElementById('confirm-pair').textContent = pair;
+            document.getElementById('confirm-type').textContent = currentTradeType;
+            document.getElementById('confirm-type').className = `font-bold ${currentTradeType === 'BUY' ? 'price-up' : 'price-down'}`;
+            document.getElementById('confirm-amount').textContent = amount + ' lots';
+            document.getElementById('confirm-price').textContent = price.toFixed(4);
+            
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
 
-            const { data, error } = await supabase.from('trades').insert([{
-                user_id: currentUser.id, pair: pair, type: currentTradeType,
-                entry_price: price, amount: amount, status: 'OPEN', pnl: 0
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingTrade = null;
+        }
+
+        async function confirmTrade() {
+            if (!pendingTrade) return;
+            
+            const btn = document.getElementById('execute-btn');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Executing...';
+            btn.disabled = true;
+
+            const { error } = await supabase.from('trades').insert([{
+                user_id: currentUser.id, pair: pendingTrade.pair, type: pendingTrade.type,
+                entry_price: pendingTrade.price, amount: pendingTrade.amount, status: 'OPEN', pnl: 0
             }]);
 
             if (error) {
-                alert('Trade failed: ' + error.message);
+                showToast('Trade failed: ' + error.message, 'error');
             } else {
+                showToast(`${pendingTrade.type} order executed: ${pendingTrade.amount} lots of ${pendingTrade.pair} @ ${pendingTrade.price.toFixed(4)}`, 'success');
                 switchPanel('positions');
                 loadPositions();
             }
             
-            btn.textContent = currentTradeType === 'BUY' ? 'BUY / LONG' : 'SELL / SHORT'; btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-bolt mr-2"></i>' + (currentTradeType === 'BUY' ? 'BUY / LONG' : 'SELL / SHORT');
+            btn.disabled = false;
+            closeConfirmModal();
+        }
+
+        function calculatePnl(entryPrice, currentPrice, amount, type) {
+            let diff = type === 'BUY' ? (currentPrice - entryPrice) : (entryPrice - currentPrice);
+            return diff * amount * 100000;
         }
 
         async function loadPositions() {
             if (!currentUser) return;
-            const { data, error } = await supabase.from('trades').select('*').eq('user_id', currentUser.id).eq('status', 'OPEN').order('opened_at', { ascending: false });
+            const { data } = await supabase.from('trades').select('*').eq('user_id', currentUser.id).eq('status', 'OPEN').order('opened_at', { ascending: false });
             
             const container = document.getElementById('positions-list');
             if (!data || data.length === 0) {
@@ -326,13 +550,12 @@
             const currentPrice = parseFloat(document.getElementById('currentPrice').innerText);
 
             container.innerHTML = data.map(trade => {
-                // Calculate live PnL (using current visible price for demo)
                 const livePnl = calculatePnl(trade.entry_price, currentPrice, trade.amount, trade.type);
                 const pnlClass = livePnl >= 0 ? 'price-up' : 'price-down';
                 const pnlSign = livePnl >= 0 ? '+' : '';
 
                 return `
-                <div class="bg-pip-dark border border-pip-border rounded-lg p-3">
+                <div class="bg-pip-dark border border-pip-border rounded-lg p-3 hover-lift">
                     <div class="flex justify-between items-center mb-2">
                         <span class="font-bold text-sm">${trade.pair}</span>
                         <span class="text-xs px-2 py-1 rounded ${trade.type === 'BUY' ? 'bg-pip-green bg-opacity-20 text-pip-green' : 'bg-pip-red bg-opacity-20 text-pip-red'}">${trade.type}</span>
@@ -342,7 +565,7 @@
                         <div><p>Entry</p><p class="text-white font-mono">${trade.entry_price}</p></div>
                         <div><p>PnL</p><p class="${pnlClass} font-mono font-bold">${pnlSign}$${livePnl.toFixed(2)}</p></div>
                     </div>
-                    <button onclick="closePosition('${trade.id}', ${trade.entry_price}, ${trade.amount}, '${trade.type}')" class="w-full bg-pip-border hover:bg-pip-red hover:text-white text-xs py-2 rounded transition">Close Position</button>
+                    <button onclick="closePosition('${trade.id}', ${trade.entry_price}, ${trade.amount}, '${trade.type}')" class="w-full bg-pip-border hover:bg-pip-red hover:text-white text-xs py-2 rounded transition hover-lift">Close Position</button>
                 </div>
             `}).join('');
         }
@@ -350,23 +573,19 @@
         async function closePosition(tradeId, entryPrice, amount, type) {
             if (!confirm('Close this position at market price?')) return;
             
-            // Get current market price
             const currentPrice = parseFloat(document.getElementById('currentPrice').innerText);
             const finalPnl = calculatePnl(entryPrice, currentPrice, amount, type);
 
-            // 1. Update Trade to Closed
-            await supabase.from('trades').update({ 
-                status: 'CLOSED', 
-                closed_at: new Date().toISOString(),
-                pnl: finalPnl 
-            }).eq('id', tradeId);
+            await supabase.from('trades').update({ status: 'CLOSED', closed_at: new Date().toISOString(), pnl: finalPnl }).eq('id', tradeId);
 
-            // 2. Update User Balance
             const { data: profile } = await supabase.from('profiles').select('balance').eq('id', currentUser.id).single();
             const newBalance = parseFloat(profile.balance) + finalPnl;
             await supabase.from('profiles').update({ balance: newBalance }).eq('id', currentUser.id);
 
-            // 3. Refresh UI
+            const pnlSign = finalPnl >= 0 ? '+' : '';
+            const toastType = finalPnl >= 0 ? 'success' : 'error';
+            showToast(`Position closed: ${pnlSign}$${finalPnl.toFixed(2)}`, toastType);
+
             await refreshUserProfile();
             loadPositions();
             loadHistory();
@@ -386,7 +605,7 @@
                 const pnlClass = trade.pnl >= 0 ? 'price-up' : 'price-down';
                 const pnlSign = trade.pnl >= 0 ? '+' : '';
                 return `
-                <div class="bg-pip-dark border border-pip-border rounded-lg p-3 opacity-80">
+                <div class="bg-pip-dark border border-pip-border rounded-lg p-3 opacity-80 hover-lift">
                     <div class="flex justify-between items-center mb-2">
                         <span class="font-bold text-sm">${trade.pair}</span>
                         <span class="text-xs text-gray-500">${new Date(trade.closed_at).toLocaleDateString()}</span>
@@ -406,15 +625,15 @@
             const execBtn = document.getElementById('execute-btn');
             
             if (type === 'BUY') {
-                btnBuy.className = 'bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition';
-                btnSell.className = 'bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition';
-                if (currentUser) execBtn.textContent = 'BUY / LONG';
-                execBtn.className = 'w-full bg-pip-green hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed';
+                btnBuy.className = 'bg-pip-green hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition hover-lift btn-pulse';
+                btnSell.className = 'bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition hover-lift';
+                if (currentUser) execBtn.innerHTML = '<i class="fa-solid fa-bolt mr-2"></i>BUY / LONG';
+                execBtn.className = 'w-full bg-pip-green hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed hover-lift';
             } else {
-                btnSell.className = 'bg-pip-red hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition';
-                btnBuy.className = 'bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition';
-                if (currentUser) execBtn.textContent = 'SELL / SHORT';
-                execBtn.className = 'w-full bg-pip-red hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed';
+                btnSell.className = 'bg-pip-red hover:bg-opacity-90 text-white font-bold py-3 rounded-lg transition hover-lift btn-pulse';
+                btnBuy.className = 'bg-pip-dark hover:bg-pip-border text-gray-400 font-bold py-3 rounded-lg transition hover-lift';
+                if (currentUser) execBtn.innerHTML = '<i class="fa-solid fa-bolt mr-2"></i>SELL / SHORT';
+                execBtn.className = 'w-full bg-pip-red hover:bg-opacity-90 text-white font-bold py-4 rounded-lg transition text-lg mt-auto disabled:opacity-50 disabled:cursor-not-allowed hover-lift';
             }
         }
 
@@ -434,13 +653,14 @@
         }
 
         // ==========================================
-        // 4. UI INITIALIZATION
+        // 6. UI INITIALIZATION
         // ==========================================
         const pairs = [
             { pair: 'EUR/USD', name: 'Euro / US Dollar', price: 1.0842, change: 0.15 },
             { pair: 'GBP/USD', name: 'British Pound / US Dollar', price: 1.2631, change: -0.08 },
             { pair: 'USD/JPY', name: 'US Dollar / Japanese Yen', price: 149.52, change: 0.22 },
             { pair: 'XAU/USD', name: 'Gold / US Dollar', price: 2035.40, change: 0.45 },
+            { pair: 'BTC/USD', name: 'Bitcoin / US Dollar', price: 43250.00, change: 1.2 },
         ];
 
         const watchlistContainer = document.getElementById('watchlist-container');
@@ -448,10 +668,16 @@
             const changeClass = p.change >= 0 ? 'price-up' : 'price-down';
             const sign = p.change >= 0 ? '+' : '';
             watchlistContainer.innerHTML += `
-                <div class="p-3 hover:bg-pip-dark cursor-pointer transition" onclick="selectPair('${p.pair}', ${p.price})">
+                <div class="watchlist-item p-3 cursor-pointer border-l-3 border-transparent" onclick="selectPair('${p.pair}', ${p.price})">
                     <div class="flex items-center justify-between">
-                        <div><p class="font-bold text-sm">${p.pair}</p><p class="text-xs text-gray-500">${p.name}</p></div>
-                        <div class="text-right"><p class="font-bold text-sm">${p.price.toFixed(p.price > 10 ? 2 : 4)}</p><p class="text-xs ${changeClass}">${sign}${p.change}%</p></div>
+                        <div>
+                            <p class="font-bold text-sm">${p.pair}</p>
+                            <p class="text-xs text-gray-500">${p.name}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold text-sm">${p.price.toFixed(p.price > 10 ? 2 : 4)}</p>
+                            <p class="text-xs ${changeClass}">${sign}${p.change}%</p>
+                        </div>
                     </div>
                 </div>
             `;
@@ -459,11 +685,16 @@
 
         function selectPair(pair, price) {
             document.getElementById('currentPair').textContent = pair;
-            document.getElementById('currentPrice').textContent = price.toFixed(price > 10 ? 2 : 4);
+            const priceEl = document.getElementById('currentPrice');
+            priceEl.textContent = price.toFixed(price > 10 ? 2 : 4);
+            priceEl.className = `text-3xl font-bold flash-green`;
+            setTimeout(() => priceEl.className = 'text-3xl font-bold price-up', 500);
+            
             tradingChart.data.datasets[0].label = pair;
             tradingChart.data.datasets[0].data = Array.from({length: 50}, () => price - (price * 0.001) + Math.random() * (price * 0.002));
             tradingChart.update();
-            if(currentUser) loadPositions(); // Refresh PnL when switching pairs
+            if(currentUser) loadPositions();
+            generateOrderBook();
         }
 
         // Chart
@@ -484,24 +715,28 @@
             }
         });
 
-        // Live Price & PnL Simulation
+        // Live Price & Updates
         setInterval(() => {
             const priceEl = document.getElementById('currentPrice');
             let currentPrice = parseFloat(priceEl.textContent);
             let change = (Math.random() - 0.5) * (currentPrice * 0.0005);
             let newPrice = currentPrice + change;
             priceEl.textContent = newPrice.toFixed(newPrice > 10 ? 2 : 4);
-            priceEl.className = `text-3xl font-bold ${change >= 0 ? 'price-up' : 'price-down'}`;
+            priceEl.className = `text-3xl font-bold ${change >= 0 ? 'price-up flash-green' : 'price-down flash-red'}`;
             
             tradingChart.data.datasets[0].data.shift();
             tradingChart.data.datasets[0].data.push(newPrice);
             tradingChart.update('none');
 
-            // Update open positions PnL live
             if(currentUser && !document.getElementById('panel-positions').classList.contains('hidden')) {
                 loadPositions();
             }
-        }, 1500);
+            
+            generateOrderBook();
+        }, 2000);
+
+        // Initial order book generation
+        generateOrderBook();
     </script>
 </body>
 </html>
